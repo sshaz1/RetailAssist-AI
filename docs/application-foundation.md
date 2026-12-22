@@ -2,13 +2,36 @@
 
 ## 1. Objective
 
-Establish the application structure, backend, database connectivity
-and development environment for RetailAssist AI.
+Establish a working local application foundation for RetailAssist AI,
+including the frontend, backend, database, configuration and automated
+testing infrastructure.
 
-## 2. Project Structure
+## 2. Architecture
 
-The project uses a **monorepo**, meaning the frontend, backend
+RetailAssist AI uses a **monorepo**, meaning the frontend, backend
 and documentation are maintained in a single Git repository.
+
+```mermaid
+flowchart TD
+    A[React Frontend] <-->|HTTP and JSON| B[Vite Development Proxy]
+    B <--> C[FastAPI Backend]
+    D[Pydantic Settings] --> C
+    C <--> E[SQLAlchemy and Psycopg]
+    E <--> F[(PostgreSQL + pgvector)]
+    G[Alembic Migrations] --> F
+    C -.->|Future AI Integration| H[Ollama]
+```
+
+| Service | Port | Status |
+| --- | --- | --- |
+| React / Vite | 5173 | Verified |
+| FastAPI | 8000 | Verified |
+| PostgreSQL | 5432 | Verified |
+| Ollama | 11434 | Verified in Phase 0 |
+
+All services run locally without paid APIs or cloud infrastructure.
+
+### Project Structure
 
 ```text
 RetailAssist-AI/
@@ -20,66 +43,83 @@ RetailAssist-AI/
 │   │   └── main.py
 │   ├── migrations/
 │   ├── tests/
+│   │   ├── conftest.py
+│   │   └── test_health.py
 │   ├── .venv/
 │   ├── .env
 │   ├── .env.example
 │   ├── alembic.ini
 │   └── requirements.txt
 ├── frontend/
+│   ├── src/
+│   │   ├── api/
+│   │   │   └── health.ts
+│   │   ├── App.tsx
+│   │   ├── main.tsx
+│   │   └── index.css
+│   ├── package.json
+│   ├── package-lock.json
+│   └── vite.config.ts
 ├── docs/
 ├── .gitignore
 └── README.md
 ```
 
-## 3. Python Virtual Environment
+## 3. Python Environment
 
-A virtual environment isolates project dependencies from other
-Python projects and prevents package version conflicts.
+A **virtual environment** isolates a project's Python dependencies,
+preventing conflicts with other projects.
 
 Python 3.12 was selected for broad library compatibility.
 
 ```powershell
-# Create the virtual environment.
+# Run from the backend directory.
 py -3.12 -m venv .venv
 
-# Activate the environment.
+# Activate and verify the environment.
 .\.venv\Scripts\Activate.ps1
-
-# Verify the selected Python interpreter.
 python --version
 ```
 
-### Dependencies
+### Backend Dependencies
+
+| Technology | Purpose |
+| --- | --- |
+| FastAPI | Builds REST APIs |
+| Uvicorn | Runs the backend HTTP server |
+| Pydantic | Validates structured data |
+| Pydantic Settings | Loads application configuration |
+| SQLAlchemy | Manages database operations |
+| Psycopg | Communicates with PostgreSQL |
+| Alembic | Manages database migrations |
+| pytest | Executes automated tests |
+| httpx2 | Supports Starlette's TestClient |
 
 ```powershell
-pip install fastapi uvicorn pydantic-settings sqlalchemy "psycopg[binary]" alembic
+# Install the primary backend and testing dependencies.
+python -m pip install fastapi uvicorn pydantic-settings sqlalchemy "psycopg[binary]" alembic pytest httpx2
 
-# Record installed dependencies and their versions.
+# Record installed dependencies and versions.
 python -m pip freeze | Set-Content -Encoding ascii requirements.txt
-```
 
-Other developers can recreate the environment using:
-
-```powershell
-pip install -r requirements.txt
+# Recreate the environment from recorded dependencies.
+python -m pip install -r requirements.txt
 ```
 
 ## 4. Backend Initialization
 
-FastAPI is a Python framework for building APIs.
-Uvicorn runs the FastAPI application as an HTTP server.
+An **API** allows software components to communicate through
+defined requests and responses.
 
-An API allows the frontend and backend to communicate
-through requests and responses.
-
-The application is initialized in `app/main.py`.
+FastAPI defines the application endpoints, while Uvicorn runs
+the application as an HTTP server.
 
 ```powershell
-# Start the development server with automatic reloading.
+# Start FastAPI with automatic development reloading.
 python -m uvicorn app.main:app --reload
 ```
 
-### Verification
+### Health Endpoint
 
 ```powershell
 Invoke-RestMethod http://127.0.0.1:8000/api/health
@@ -95,7 +135,7 @@ Response:
 ```
 
 Swagger UI provides automatically generated, interactive API
-documentation for testing endpoints.
+documentation for inspecting and testing endpoints.
 
 Address: http://127.0.0.1:8000/docs
 
@@ -103,41 +143,44 @@ Address: http://127.0.0.1:8000/docs
 
 ## 5. PostgreSQL Database
 
-A separate application database was created to keep application
-data isolated from Phase 0 experiments.
+A separate application database keeps production-intended
+application records isolated from feasibility experiments.
 
 | Database | Purpose |
 | --- | --- |
-| retailassist_vector_test | Feasibility experiments |
+| retailassist_vector_test | Phase 0 experiments |
 | retailassist | Application data |
 
-A dedicated database user was created so the application
-does not require administrator privileges.
+A dedicated database user allows the application to connect
+without PostgreSQL superuser privileges.
+
+```powershell
+# Connect as the PostgreSQL administrator.
+psql -h localhost -p 5432 -U postgres -d postgres
+```
 
 ```sql
+-- Create the application user and set its password.
 CREATE ROLE retailassist_app WITH LOGIN;
-
--- Set the user's password interactively.
 \password retailassist_app
 
+-- Create and connect to the application database.
 CREATE DATABASE retailassist OWNER retailassist_app;
-
--- Connect to the application database.
 \c retailassist
 
--- Enable vector storage and similarity searches.
+-- Enable pgvector for vector storage and similarity searches.
 CREATE EXTENSION IF NOT EXISTS vector;
 ```
 
-The application user's connection and pgvector installation
-were successfully verified.
+The application database, dedicated user and pgvector
+installation were successfully verified.
 
 **Status:** Passed.
 
-## 6. Environment Configuration
+## 6. Application Configuration
 
-Environment variables separate application configuration
-from source code, preventing credentials from being hardcoded.
+Environment variables separate configuration from source code
+and prevent credentials from being hardcoded.
 
 | File | Purpose |
 | --- | --- |
@@ -145,55 +188,45 @@ from source code, preventing credentials from being hardcoded.
 | `.env.example` | Public configuration template |
 | `config.py` | Loads and validates configuration |
 
-Pydantic Settings reads values from `.env` and validates them
-against their expected data types.
+Pydantic Settings loads environment variables and `.env` values
+into a centralized settings object.
 
-For example, the database port is converted to an integer,
-while `SecretStr` masks the password when displayed.
+Values are converted to their expected types. For example,
+the database port becomes an integer, while `SecretStr` masks
+the password when displayed.
 
-```mermaid
-flowchart LR
-    A[.env] --> B[config.py]
-    B --> C[Validated Settings]
-    C --> D[FastAPI]
-    C --> E[SQLAlchemy]
-    C --> F[Future Ollama Integration]
-```
+`SecretStr` does not encrypt the underlying password.
 
-The `.env` file and virtual environment are excluded from
-Git through `.gitignore`.
+Configuration includes database connection details, the Ollama
+server URL and the selected AI models.
+
+Private configuration, virtual environments, caches, frontend
+dependencies and build outputs are excluded through `.gitignore`.
 
 **Status:** Passed.
 
 ## 7. Database Integration
 
 SQLAlchemy is an **Object-Relational Mapper (ORM)** that allows
-Python classes to represent database tables and Python objects
-to represent database records.
+Python classes to represent database tables and objects to
+represent individual records.
 
-Psycopg is the PostgreSQL driver responsible for communicating
-with the database.
+Psycopg is the database driver that communicates with PostgreSQL.
 
-```mermaid
-flowchart LR
-    A[FastAPI] <--> B[SQLAlchemy]
-    B <--> C[Psycopg]
-    C <--> D[(PostgreSQL)]
-```
-
-The database connection is configured in `app/database.py`.
+The connection infrastructure is defined in `app/database.py`.
 
 | Component | Purpose |
 | --- | --- |
 | `database_url` | Connection details loaded from configuration |
-| `engine` | Manages database connections |
+| `engine` | Manages database connections and pooling |
 | `SessionLocal` | Creates database sessions |
-| `Base` | Parent class for future database models |
+| `Base` | Parent class for future ORM models |
 | `get_db()` | Provides and closes database sessions |
 
 A **connection pool** reuses existing database connections.
 
-A **session** manages database operations within a unit of work.
+A **session** manages a unit of database work, such as retrieving
+or updating records.
 
 ### Verification
 
@@ -213,83 +246,66 @@ Response:
 The endpoint executes `SELECT 1` to verify that the backend
 can communicate with PostgreSQL.
 
+If the database connection fails, the endpoint returns
+HTTP 503 (Service Unavailable).
+
 **Status:** Passed.
 
 ## 8. Database Migrations
 
-A database schema defines its tables, columns and relationships.
+A database **schema** defines its tables, columns, relationships
+and constraints.
 
-Alembic manages changes to this schema through version-controlled
-migration scripts, similar to how Git tracks source code changes.
-
-### Initialization
+Alembic tracks and applies schema changes through version-controlled
+migration scripts.
 
 ```powershell
-# Initialize the migration environment.
+# Initialize Alembic.
 python -m alembic init migrations
-```
 
-Alembic was configured to reuse the SQLAlchemy engine,
-application settings and ORM metadata.
-
-| File | Purpose |
-| --- | --- |
-| `alembic.ini` | Migration configuration |
-| `migrations/env.py` | Database and ORM integration |
-| `script.py.mako` | Migration generation template |
-| `migrations/versions/` | Version-controlled migration scripts |
-
-### Initial Migration
-
-```powershell
-# Generate the initial migration.
+# Generate and apply the initial migration.
 python -m alembic revision -m "initialize database migrations"
-
-# Apply the latest migration.
 python -m alembic upgrade head
 
 # Verify the active migration revision.
 python -m alembic current
 ```
 
-Alembic stores the applied revision in the `alembic_version` table.
+| File | Purpose |
+| --- | --- |
+| `alembic.ini` | Migration configuration |
+| `migrations/env.py` | Database and ORM integration |
+| `script.py.mako` | Migration generation template |
+| `migrations/versions/` | Individual migration scripts |
+
+Alembic reuses the application's database configuration,
+SQLAlchemy engine and ORM metadata.
+
+The `alembic_version` table records the applied migration revision.
 
 The initial migration establishes migration history without
-creating feature-specific application tables.
+creating feature-specific application tables. pgvector was
+enabled separately as a database prerequisite.
 
 **Status:** Passed.
 
-## 9. Local Services
-
-| Service | Port | Status |
-| --- | --- | --- |
-| FastAPI | 8000 | Verified |
-| PostgreSQL | 5432 | Verified |
-| Ollama | 11434 | Verified in Phase 0 |
-| Vite | 5173 | Pending |
-
-## 10. Frontend Initialization
-
-The frontend was initialized using React, TypeScript, Vite
-and Tailwind CSS.
+## 9. Frontend Initialization
 
 | Technology | Purpose |
 | --- | --- |
-| React | Builds reusable and interactive UI components |
+| React | Builds reusable, interactive UI components |
 | TypeScript | Adds type safety to JavaScript |
 | Vite | Development server and build tool |
-| Tailwind CSS | Utility-based styling |
+| Tailwind CSS | Styles components using utility classes |
 | ESLint | Detects code quality issues |
 | npm | Manages JavaScript dependencies |
 
-### Initialization
-
 ```powershell
-# Initialize a React project with TypeScript.
+# Run from the frontend directory.
 npm create vite@latest . -- --template react-ts
-
-# Install dependencies and Tailwind CSS.
 npm install
+
+# Install Tailwind CSS and its Vite plugin.
 npm install tailwindcss @tailwindcss/vite
 
 # Start the development server.
@@ -297,12 +313,16 @@ npm run dev
 ```
 
 ESLint was selected for linting. Vite DevTools was not enabled
-to keep the initial setup minimal.
+to keep the initial development setup minimal.
 
-Tailwind CSS was configured through its Vite plugin.
+Tailwind CSS v4 was configured through its Vite plugin.
 
-A temporary React component was created to verify that
-the frontend rendered and applied CSS styles correctly.
+### Dependency Management
+
+- `package.json` defines dependencies and available commands.
+- `package-lock.json` records exact dependency versions.
+- `node_modules/` contains installed dependencies and is excluded
+  from Git.
 
 ### Verification
 
@@ -311,90 +331,151 @@ npm run build
 npm run lint
 ```
 
-Both the production build and lint checks passed.
+The frontend rendered successfully, and the production build
+and lint checks passed.
 
-Status: Complete.
+**Status:** Passed.
 
-## 11. Frontend-Backend Communication
+## 10. Frontend-Backend Communication
 
-The React frontend communicates with FastAPI through
-HTTP requests and JSON responses.
+The frontend sends HTTP requests to FastAPI and receives JSON responses.
 
-A Vite development proxy forwards requests beginning
-with `/api` to the backend running on port 8000.
+A Vite **development proxy** forwards requests beginning with `/api`
+to the backend running on port 8000.
 
-```mermaid
-flowchart LR
-    A[React Frontend :5173] <-->|HTTP and JSON| B[Vite Proxy]
-    B <-->|HTTP and JSON| C[FastAPI :8000]
-    C <--> D[(PostgreSQL :5432)]
+```text
+Browser (5173) → Vite Proxy → FastAPI (8000)
+Browser        ← JSON       ← FastAPI
 ```
-
-### API Client
 
 The `src/api/health.ts` module uses the browser's Fetch API
 to request the backend health endpoint.
 
-API requests are separated from React components to improve
-maintainability and allow request logic to be reused.
+Separating API requests from UI components improves maintainability
+and allows request logic to be reused.
 
 ### React Concepts
 
-- **Component:** A reusable piece of the user interface.
-- **JSX:** HTML-like syntax used inside React components.
-- **State:** Information maintained by a component that can change.
-- **useState:** A React Hook for storing and updating state.
-- **useEffect:** A Hook for synchronizing with external systems.
-- **Conditional rendering:** Displaying different content based on state.
+| Concept | Description |
+| --- | --- |
+| Component | Reusable piece of the user interface |
+| JSX | HTML-like syntax used inside React components |
+| State | Information that changes during application execution |
+| useState | Hook for storing and updating component state |
+| useEffect | Hook for synchronizing with external systems |
+| Conditional rendering | Displays different content based on state |
 
 The application checks the backend when the page loads and
-updates its interface according to the response.
+displays one of three connection states: checking, connected
+or disconnected.
+
+An `AbortController` cancels pending requests during component cleanup.
 
 ### Verification
 
-| Test | Status |
-| --- | --- |
-| Frontend rendering | Passed |
-| Backend health request | Passed |
-| Database health request through proxy | Passed |
-| Connection failure handling | Passed |
-| TypeScript compilation | Passed |
-| Production build | Passed |
-| ESLint checks | Passed |
+- Successful backend health request.
+- Database health endpoint accessible through the Vite proxy.
+- Backend connection failures handled gracefully.
+- Frontend build and lint checks passed.
 
-The proxy currently operates through Vite's development server.
-The health check runs when the page loads rather than continuously.
+The health check runs on page load rather than continuously.
+The proxy is currently limited to Vite's development server.
 
-Status: Complete.
+**Status:** Passed.
 
-## 12. Progress
+## 11. Automated Testing
+
+Automated tests verify application behavior without requiring
+repeated manual checks.
+
+### Testing Concepts
+
+- **Arrange, Act, Assert:** Prepare conditions, execute functionality
+  and compare results against expectations.
+- **Mocking:** Replace real dependencies with simulated versions.
+- **Monkeypatching:** Temporarily replace functions or attributes
+  during a test.
+- **Regression testing:** Verify existing functionality continues
+  working after code changes.
+
+pytest and FastAPI's TestClient were used to test API endpoints
+without starting Uvicorn.
+
+Database connections were mocked to simulate successful and
+failed connections without requiring a live database.
+
+### Verification
+
+```powershell
+# Execute all backend tests.
+python -m pytest -v
+
+# Verify dependency compatibility.
+python -m pip check
+```
+
+| Test | Expected Result | Status |
+| --- | --- | --- |
+| API health endpoint | HTTP 200 | Passed |
+| Database connection success (mocked) | HTTP 200 | Passed |
+| Database connection failure (mocked) | HTTP 503 | Passed |
+
+The initial test run completed with three passing tests in
+0.84 seconds.
+
+A Starlette deprecation warning was resolved by migrating
+TestClient's HTTP client dependency from httpx to httpx2.
+
+Actual database connectivity was verified separately.
+
+**Status:** Passed.
+
+## 12. Final Verification
 
 | Milestone | Status |
 | --- | --- |
 | Repository structure | Complete |
 | Python virtual environment | Complete |
-| FastAPI initialization | Complete |
+| FastAPI backend | Complete |
 | Application configuration | Complete |
 | PostgreSQL application database | Complete |
-| SQLAlchemy integration | Complete |
-| Alembic migration infrastructure | Complete |
+| SQLAlchemy and Alembic | Complete |
 | Frontend initialization | Complete |
-| Frontend-backend integration | Complete |
-| Automated testing | Pending |
+| Frontend-backend communication | Complete |
+| Automated testing foundation | Complete |
+| Final verification | Complete |
 
-The backend foundation is operational. FastAPI can receive
-requests, load validated configuration and communicate with
-PostgreSQL.
+## 13. Conclusion
 
-The next step is initializing the frontend using React,
-TypeScript, Vite and Tailwind CSS.
+Phase 1 has successfully established the application foundation.
+
+The React frontend communicates with FastAPI, which connects
+to PostgreSQL using SQLAlchemy. Application configuration,
+database migrations and automated testing are operational.
+
+The application remains entirely local and requires no paid
+services.
+
+Feature-specific database tables, ticket functionality,
+document management and AI integration will be implemented
+in subsequent phases.
+
+**Phase 1 Status: Complete.**
+
+**Next Phase: Ticket Management.**
 
 ## References
 
-- [FastAPI](https://fastapi.tiangolo.com/)
 - [Python Virtual Environments](https://docs.python.org/3.12/library/venv.html)
+- [FastAPI](https://fastapi.tiangolo.com/)
 - [Pydantic Settings](https://docs.pydantic.dev/latest/concepts/pydantic_settings/)
 - [PostgreSQL](https://www.postgresql.org/docs/17/)
 - [SQLAlchemy](https://docs.sqlalchemy.org/)
 - [Psycopg](https://www.psycopg.org/)
 - [Alembic](https://alembic.sqlalchemy.org/)
+- [React](https://react.dev/)
+- [TypeScript](https://www.typescriptlang.org/)
+- [Vite](https://vite.dev/)
+- [Tailwind CSS](https://tailwindcss.com/)
+- [pytest](https://docs.pytest.org/)
+- [Starlette TestClient](https://starlette.dev/testclient/)
