@@ -1,6 +1,10 @@
 """
-Initializes the FastAPI backend and defines health check endpoints
-for verifying application availability and PostgreSQL connectivity.
+Initializes the RetailAssist AI backend application.
+
+Responsibilities:
+- Configure the FastAPI application.
+- Register feature-specific API routers.
+- Provide application and database health endpoints.
 """
 
 # FastAPI creates the backend API and registers endpoints.
@@ -20,6 +24,8 @@ from app.config import settings
 # Import the SQLAlchemy engine responsible for database connectivity.
 from app.database import engine
 
+# Import the ticket router containing our ticket REST endpoints.
+from app.api.tickets import router as ticket_router
 
 # Initialize FastAPI with application metadata.
 # These details also appear in the automatically generated API documentation.
@@ -29,6 +35,8 @@ app = FastAPI(
     version="0.1.0",
 )
 
+# Register all ticket endpoints with the main FastAPI application.
+app.include_router(ticket_router)
 
 # Register an HTTP GET endpoint under the Health documentation category.
 @app.get("/api/health", tags=["Health"])
