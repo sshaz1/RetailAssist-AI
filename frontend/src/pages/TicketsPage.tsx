@@ -3,7 +3,7 @@
  *
  * - Retrieves tickets from the backend.
  * - Manages search, filters and pagination.
- * - Coordinates the filter and table components.
+ * - Coordinates ticket creation and editing.
  * - Handles loading and API errors.
  */
 
@@ -12,7 +12,7 @@ import { useEffect, useState } from "react"
 import { getTickets } from "../api/tickets"
 import TicketFilters from "../components/tickets/TicketFilters"
 import TicketTable from "../components/tickets/TicketTable"
-import TicketCreateForm from "../components/tickets/TicketCreateForm"
+import TicketForm from "../components/tickets/TicketForm"
 
 import type {
   Ticket,
@@ -20,7 +20,6 @@ import type {
 } from "../types/ticket"
 
 
-// Number of tickets displayed on each page.
 const PAGE_SIZE = 10
 
 
@@ -33,11 +32,18 @@ const EMPTY_FILTERS: TicketFilterValues = {
 }
 
 
-// Groups the applied filters and current page together.
 interface TicketQuery {
   filters: TicketFilterValues
   page: number
 }
+
+
+// Union type representing the three possible form states.
+//
+// null: no form is displayed.
+// "create": display an empty creation form.
+// Ticket: display the selected ticket's editing form.
+type ActiveForm = "create" | Ticket | null
 
 
 export default function TicketsPage() {
@@ -46,19 +52,14 @@ export default function TicketsPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  // Determines whether the ticket creation form is displayed.
-  const [showCreateForm, setShowCreateForm] = useState(false)
+  const [activeForm, setActiveForm] =
+    useState<ActiveForm>(null)
 
 
-  // Draft filters represent what the employee is currently
-  // entering or selecting in the form.
   const [draftFilters, setDraftFilters] =
     useState<TicketFilterValues>(EMPTY_FILTERS)
 
 
-  // Applied filters determine which tickets we actually request.
-  // Keeping them separate prevents an API request every time
-  // the employee types a character or changes a dropdown.
   const [query, setQuery] = useState<TicketQuery>({
     filters: EMPTY_FILTERS,
     page: 0,
@@ -72,14 +73,11 @@ export default function TicketsPage() {
     async function loadTickets() {
 
       try {
+
         const data = await getTickets(
           {
             ...query.filters,
-
-            // Request one extra record to determine whether
-            // another page of tickets exists.
             limit: PAGE_SIZE + 1,
-
             offset: query.page * PAGE_SIZE,
           },
           controller.signal,
@@ -112,62 +110,60 @@ export default function TicketsPage() {
 
     return () => controller.abort()
 
-    // Unlike our previous empty dependency array, this effect
-    // runs whenever the applied filters or page changes.
   }, [query])
 
 
-  // Request another set of tickets by updating the query state.
-  function changeQuery(filters: TicketFilterValues, page: number) {
+  function changeQuery(
+    filters: TicketFilterValues,
+    page: number,
+  ) {
 
     setLoading(true)
     setError(null)
-
-    // Updating query triggers the useEffect above.
     setQuery({ filters, page })
   }
 
 
   function applyFilters() {
-
-    // Start from the first page whenever new filters are applied.
     changeQuery(draftFilters, 0)
   }
 
 
   function resetFilters() {
-
-    // Clear both the displayed filters and the applied filters.
     setDraftFilters(EMPTY_FILTERS)
     changeQuery(EMPTY_FILTERS, 0)
   }
 
-  function handleTicketCreated() {
 
-  // Hide the form after successful creation.
-  setShowCreateForm(false)
+  function handleTicketSaved() {
 
-  // Clear active filters and return to the first page.
-  // This also triggers a fresh API request, ensuring
-  // the newly created ticket appears in the list.
-  resetFilters()
-}
+    // Remember the form mode before closing the form.
+    const wasCreating = activeForm === "create"
+
+    setActiveForm(null)
+
+    if (wasCreating) {
+
+      // Clear filters so the newly created ticket is visible.
+      resetFilters()
+
+    } else {
+
+      // Preserve applied filters after editing.
+      // Return to the first page and retrieve updated records.
+      changeQuery(query.filters, 0)
+
+    }
+  }
 
 
-  // If the backend returned an eleventh record,
-  // we know another page exists.
   const hasNextPage = tickets.length > PAGE_SIZE
-
-  // slice() creates an array containing only the first 10 tickets.
-  // The additional record is not displayed.
   const visibleTickets = tickets.slice(0, PAGE_SIZE)
 
 
   return (
     <section className="mt-8 space-y-5">
 
-      {/* Display the page heading and New ticket button
-          side by side, wrapping on smaller screens. */}
       <div className="flex flex-wrap items-center justify-between gap-4">
 
         <div>
@@ -180,11 +176,10 @@ export default function TicketsPage() {
           </p>
         </div>
 
-        {/* Only display the button when the creation form is closed. */}
-        {!showCreateForm && (
+        {activeForm === null && (
           <button
             type="button"
-            onClick={() => setShowCreateForm(true)}
+            onClick={() => setActiveForm("create")}
             className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
           >
             + New ticket
@@ -194,20 +189,32 @@ export default function TicketsPage() {
       </div>
 
 
-      {/* Mount the form when showCreateForm is true.
-          Closing the form removes the component and its local state. */}
-      {showCreateForm && (
-        <TicketCreateForm
-          onCreated={handleTicketCreated}
-          onCancel={() => setShowCreateForm(false)}
+      {/* Display the reusable form whenever activeForm is not null.
+          For creation, no ticket object is provided.
+          For editing, pass the selected ticket object. */}
+      {activeForm !== null && (
+        <TicketForm
+
+          // Changing the key causes React to recreate the form
+          // with fresh state instead of reusing previous input.
+          key={
+            activeForm === "create"
+              ? "create"
+              : activeForm.id
+          }
+
+          ticket={
+            activeForm === "create"
+              ? undefined
+              : activeForm
+          }
+
+          onSaved={handleTicketSaved}
+          onCancel={() => setActiveForm(null)}
         />
       )}
 
 
-      {/* Pass state and functions to the child component as props.
-
-          When the child calls onChange, React updates the
-          draftFilters state in this parent component. */}
       <TicketFilters
         filters={draftFilters}
         onChange={setDraftFilters}
@@ -224,17 +231,25 @@ export default function TicketsPage() {
           </p>
         )}
 
+
         {!loading && error && (
           <div role="alert" className="p-6 text-sm text-red-700">
             {error}
           </div>
         )}
 
+
         {!loading && !error && (
           <>
-            {/* A React fragment (<></>) groups multiple elements
-                without introducing an additional HTML container. */}
-            <TicketTable tickets={visibleTickets} />
+
+            {/* setActiveForm receives the ticket selected in the table.
+                Editing actions are disabled while a form is open. */}
+            <TicketTable
+              tickets={visibleTickets}
+              onEdit={setActiveForm}
+              editingDisabled={activeForm !== null}
+            />
+
 
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 p-4">
 
@@ -251,8 +266,6 @@ export default function TicketsPage() {
                     changeQuery(query.filters, query.page - 1)
                   }
 
-                  // disabled: applies styles only when
-                  // the button is disabled.
                   className="rounded-lg border border-slate-300 px-4 py-2 text-sm hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   Previous
@@ -272,6 +285,7 @@ export default function TicketsPage() {
 
               </div>
             </div>
+
           </>
         )}
 

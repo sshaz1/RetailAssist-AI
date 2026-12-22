@@ -1,6 +1,6 @@
 /**
  * Displays ticket records in a responsive table.
- * Uses color-coded badges to distinguish priorities and statuses.
+ * Provides an action for viewing and editing individual tickets.
  */
 
 import type {
@@ -12,14 +12,15 @@ import type {
 
 interface TicketTableProps {
   tickets: Ticket[]
+
+  // Callback that receives the ticket selected by the employee.
+  onEdit: (ticket: Ticket) => void
+
+  // Prevent opening another ticket while a form is active.
+  editingDisabled: boolean
 }
 
 
-// Record<KeyType, ValueType> describes an object where
-// each permitted key maps to a value.
-//
-// TypeScript ensures every ticket priority has a corresponding
-// set of Tailwind CSS classes.
 const priorityStyles: Record<TicketPriority, string> = {
   Low: "bg-slate-100 text-slate-700",
   Medium: "bg-amber-100 text-amber-800",
@@ -37,9 +38,10 @@ const statusStyles: Record<TicketStatus, string> = {
 
 export default function TicketTable({
   tickets,
+  onEdit,
+  editingDisabled,
 }: TicketTableProps) {
 
-  // An early return avoids rendering an empty table.
   if (tickets.length === 0) {
     return (
       <div className="p-10 text-center text-sm text-slate-500">
@@ -62,6 +64,7 @@ export default function TicketTable({
             <th className="p-4">Status</th>
             <th className="p-4">Source</th>
             <th className="p-4">Created</th>
+            <th className="p-4">Actions</th>
           </tr>
         </thead>
 
@@ -85,18 +88,11 @@ export default function TicketTable({
               </td>
 
               <td className="p-4">
-
-                {/* Template literals combine shared CSS classes
-                    with the classes selected from priorityStyles.
-
-                    For example, a High priority ticket receives
-                    a light red background and dark red text. */}
                 <span
                   className={`rounded-full px-3 py-1 text-xs font-medium ${priorityStyles[ticket.priority]}`}
                 >
                   {ticket.priority}
                 </span>
-
               </td>
 
               <td className="p-4">
@@ -112,10 +108,21 @@ export default function TicketTable({
               </td>
 
               <td className="whitespace-nowrap p-4 text-slate-500">
-
-                {/* Convert the ISO timestamp received from FastAPI
-                    into a readable date using the browser's locale. */}
                 {new Date(ticket.created_at).toLocaleDateString()}
+              </td>
+
+              <td className="p-4">
+
+                {/* Pass the selected ticket to TicketsPage.
+                    The parent decides which form should be displayed. */}
+                <button
+                  type="button"
+                  disabled={editingDisabled}
+                  onClick={() => onEdit(ticket)}
+                  className="whitespace-nowrap rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-blue-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  View / Edit
+                </button>
 
               </td>
 

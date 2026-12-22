@@ -10,6 +10,7 @@ import type {
   Ticket,
   TicketListParams,
   TicketCreate,
+  TicketUpdate,
 } from "../types/ticket"
 
 // Relative API path forwarded to FastAPI through the Vite development proxy.
@@ -107,5 +108,30 @@ export async function createTicket(
 
   // Return the complete ticket, including the ID, status,
   // source and timestamps assigned by the backend.
+  return response.json()
+}
+
+// Update an existing ticket using its unique ID.
+export async function updateTicket(
+  id: number,
+  data: TicketUpdate,
+): Promise<Ticket> {
+
+  const response = await fetch(`${TICKETS_URL}/${id}`, {
+    method: "PATCH",
+
+    headers: {
+      "Content-Type": "application/json",
+    },
+
+    body: JSON.stringify(data),
+  })
+
+  if (!response.ok) {
+    throw new Error(
+      `Failed to update ticket (${response.status})`,
+    )
+  }
+
   return response.json()
 }

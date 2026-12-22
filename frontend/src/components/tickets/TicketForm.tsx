@@ -1,79 +1,98 @@
 /**
- * Displays a form for creating support tickets.
+ * Reusable form for creating and updating support tickets.
  *
- * - Manages employee input.
- * - Submits ticket data to the backend.
+ * - Displays existing ticket information when editing.
+ * - Validates employee input.
+ * - Submits POST or PATCH requests.
  * - Prevents repeated submissions while processing.
- * - Handles validation and API errors.
  */
 
 import { useState } from "react"
 import type { FormEvent } from "react"
 
-import { createTicket } from "../../api/tickets"
+import {
+  createTicket,
+  updateTicket,
+} from "../../api/tickets"
 
 import type {
+  Ticket,
   TicketCreate,
+  TicketUpdate,
   TicketCategory,
   TicketPriority,
+  TicketStatus,
 } from "../../types/ticket"
 
 
-interface TicketCreateFormProps {
-  onCreated: () => void
+interface TicketFormProps {
+
+  // Optional ticket object.
+  // If provided, the form edits that ticket.
+  // Otherwise, the form creates a new ticket.
+  ticket?: Ticket
+
+  onSaved: () => void
   onCancel: () => void
 }
 
 
-// Initial values displayed when the form opens.
-const INITIAL_FORM: TicketCreate = {
-  title: "",
-  description: "",
-  category: "Other",
-  priority: "Medium",
+// Extend TicketCreate with a status field because existing
+// tickets can have their status changed during editing.
+interface TicketFormValues extends TicketCreate {
+  status: TicketStatus
 }
 
 
-// Shared Tailwind classes avoid repeating the same
-// styling across every form input.
 const inputStyles =
   "w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
 
 
-export default function TicketCreateForm({
-  onCreated,
+export default function TicketForm({
+  ticket,
+  onSaved,
   onCancel,
-}: TicketCreateFormProps) {
+}: TicketFormProps) {
 
-  // Store all form fields together in a single state object.
-  const [form, setForm] = useState<TicketCreate>(INITIAL_FORM)
+  // Initialize fields using existing ticket values when available.
+  //
+  // ?. is optional chaining. It safely accesses a property
+  // even when ticket is undefined.
+  //
+  // ?? provides a fallback when the value is null or undefined.
+  const [form, setForm] = useState<TicketFormValues>({
+    title: ticket?.title ?? "",
+    description: ticket?.description ?? "",
+    category: ticket?.category ?? "Other",
+    priority: ticket?.priority ?? "Medium",
+    status: ticket?.status ?? "Open",
+  })
 
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
 
-  // FormEvent describes an event produced by an HTML form.
   async function handleSubmit(
     event: FormEvent<HTMLFormElement>,
   ) {
 
     event.preventDefault()
 
-    // Prevent another submission while the request is processing.
     if (submitting) {
       return
     }
 
     setError(null)
 
-    // Create a cleaned copy of the form data.
+    // Build a cleaned payload containing only fields permitted
+    // by the backend TicketCreate schema.
     const payload: TicketCreate = {
-      ...form,
       title: form.title.trim(),
       description: form.description.trim(),
+      category: form.category,
+      priority: form.priority,
     }
 
-    // Reject whitespace-only input before contacting the backend.
     if (!payload.title || !payload.description) {
       setError("Title and description are required.")
       return
@@ -82,18 +101,62 @@ export default function TicketCreateForm({
     setSubmitting(true)
 
     try {
-      // Wait until the backend confirms successful creation.
-      await createTicket(payload)
 
-      // Notify the parent component that a ticket was created.
-      onCreated()
+      if (ticket) {
+
+        // Editing mode:
+        // Compare current form values against the original ticket.
+        // Include only fields that have actually changed.
+        const changes: TicketUpdate = {}
+
+        if (payload.title !== ticket.title) {
+          changes.title = payload.title
+        }
+
+        if (payload.description !== ticket.description) {
+          changes.description = payload.description
+        }
+
+        if (payload.category !== ticket.category) {
+          changes.category = payload.category
+        }
+
+        if (payload.priority !== ticket.priority) {
+          changes.priority = payload.priority
+        }
+
+        if (form.status !== ticket.status) {
+          changes.status = form.status
+        }
+
+        // Object.keys() returns an array containing
+        // the names of an object's properties.
+        //
+        // An empty array means nothing was changed.
+        if (Object.keys(changes).length === 0) {
+          setError("No changes to save.")
+          return
+        }
+
+        await updateTicket(ticket.id, changes)
+
+      } else {
+
+        // Creation mode:
+        // The backend automatically assigns status and source.
+        await createTicket(payload)
+
+      }
+
+      // Notify the parent after a successful API request.
+      onSaved()
 
     } catch (err) {
 
       setError(
         err instanceof Error
           ? err.message
-          : "Unable to create ticket.",
+          : "Unable to save ticket.",
       )
 
     } finally {
@@ -107,14 +170,38 @@ export default function TicketCreateForm({
     <section className="rounded-xl border border-slate-200 bg-white p-6">
 
       <h3 className="text-lg font-semibold text-slate-900">
-        Create ticket
+
+        {/* Change the heading depending on the form mode. */}
+        {ticket ? `Edit ticket #${ticket.id}` : "Create ticket"}
+
       </h3>
+
+
+      {/* Display read-only metadata for existing tickets. */}
+      {ticket && (
+        <div className="mt-4 grid grid-cols-1 gap-3 rounded-lg bg-slate-50 p-4 text-sm text-slate-600 sm:grid-cols-3">
+
+          <p>
+            <span className="font-medium">Source: </span>
+            {ticket.source}
+          </p>
+
+          <p>
+            <span className="font-medium">Created: </span>
+            {new Date(ticket.created_at).toLocaleString()}
+          </p>
+
+          <p>
+            <span className="font-medium">Updated: </span>
+            {new Date(ticket.updated_at).toLocaleString()}
+          </p>
+
+        </div>
+      )}
+
 
       <form onSubmit={handleSubmit} className="mt-5">
 
-        {/* fieldset groups related form controls.
-            Disabling it disables every input and button inside it
-            while the API request is processing. */}
         <fieldset disabled={submitting} className="space-y-4">
 
           <label className="block">
@@ -128,7 +215,6 @@ export default function TicketCreateForm({
               required
               maxLength={150}
               placeholder="Brief summary of the issue"
-
               value={form.title}
 
               onChange={(event) =>
@@ -150,13 +236,11 @@ export default function TicketCreateForm({
               Description
             </span>
 
-            {/* textarea provides a multi-line text input. */}
             <textarea
               required
               rows={5}
               maxLength={5000}
               placeholder="Describe the issue in detail..."
-
               value={form.description}
 
               onChange={(event) =>
@@ -172,7 +256,7 @@ export default function TicketCreateForm({
           </label>
 
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
 
             <label className="block">
 
@@ -227,6 +311,37 @@ export default function TicketCreateForm({
 
             </label>
 
+
+            {/* Status can only be selected when editing an existing ticket.
+                Newly created tickets automatically receive Open status. */}
+            {ticket && (
+              <label className="block">
+
+                <span className="mb-1 block text-sm font-medium text-slate-700">
+                  Status
+                </span>
+
+                <select
+                  value={form.status}
+
+                  onChange={(event) =>
+                    setForm({
+                      ...form,
+                      status: event.target.value as TicketStatus,
+                    })
+                  }
+
+                  className={inputStyles}
+                >
+                  <option value="Open">Open</option>
+                  <option value="In Progress">In Progress</option>
+                  <option value="Resolved">Resolved</option>
+                  <option value="Closed">Closed</option>
+                </select>
+
+              </label>
+            )}
+
           </div>
 
 
@@ -246,11 +361,12 @@ export default function TicketCreateForm({
               type="submit"
               className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
-
-              {/* The ternary operator displays different text
-                  depending on whether submission is processing. */}
-              {submitting ? "Creating ticket..." : "Create ticket"}
-
+              {/* Choose button text based on submission and form mode. */}
+              {submitting
+                ? "Saving..."
+                : ticket
+                  ? "Save changes"
+                  : "Create ticket"}
             </button>
 
             <button
