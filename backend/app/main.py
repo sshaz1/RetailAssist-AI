@@ -1,51 +1,76 @@
-# Import FastAPI, the framework used to build our backend API.
+"""
+Initializes the FastAPI backend and defines health check endpoints
+for verifying application availability and PostgreSQL connectivity.
+"""
+
+# FastAPI creates the backend API and registers endpoints.
+# HTTPException returns HTTP error responses with custom status codes.
 from fastapi import FastAPI, HTTPException
+
+# text converts raw SQL strings into executable SQLAlchemy statements.
 from sqlalchemy import text
+
+# SQLAlchemyError is the base exception for SQLAlchemy-related errors,
+# including database connection and query execution failures.
 from sqlalchemy.exc import SQLAlchemyError
 
-# Import our validated application configuration.
+# Import the centralized, validated application configuration.
 from app.config import settings
+
+# Import the SQLAlchemy engine responsible for database connectivity.
 from app.database import engine
 
-# Create the FastAPI application instance.
+
+# Initialize FastAPI with application metadata.
 # These details also appear in the automatically generated API documentation.
-# Initialize the API using the configured application name.
 app = FastAPI(
     title=settings.app_name,
     description="Backend API for the RetailAssist AI application.",
     version="0.1.0",
 )
 
-# Register an endpoint that accepts HTTP GET requests at /api/health.
-# FastAPI executes the function below whenever this endpoint is requested.
+
+# Register an HTTP GET endpoint under the Health documentation category.
 @app.get("/api/health", tags=["Health"])
 def health_check():
-    # Return a Python dictionary that FastAPI automatically converts to JSON.
-    # This confirms that the backend is running and responding to requests.
+    """Verify that the backend is running and responding to requests."""
+
+    # FastAPI automatically serializes the Python dictionary into JSON.
     return {
         "status": "healthy",
         "service": settings.app_name,
     }
 
-# Verify that the backend can successfully communicate with PostgreSQL.
+
 @app.get("/api/health/db", tags=["Health"])
 def database_health_check():
+    """
+    Verify PostgreSQL connectivity.
+
+    Returns a healthy response when the database is accessible,
+    or raises HTTP 503 when the database operation fails.
+    """
+
     try:
-        # Open a database connection.
-        # The with statement releases the connection automatically.
+        # Obtain a database connection from the engine.
+        # The with statement automatically releases the connection
+        # when the block completes, even if an exception occurs.
         with engine.connect() as connection:
 
-            # Execute a simple SQL statement to verify connectivity.
+            # SELECT 1 verifies that PostgreSQL can receive and execute
+            # a SQL query without accessing or modifying application tables.
             connection.execute(text("SELECT 1"))
 
+        # Confirm successful database connectivity.
         return {
             "status": "healthy",
             "database": "connected",
         }
 
     except SQLAlchemyError:
-        # Return HTTP 503 (Service Unavailable) if the database is unreachable.
-        # Avoid exposing internal database errors or sensitive information.
+        # Return HTTP 503 (Service Unavailable) when a database error occurs.
+        # Use a generic error message to avoid exposing internal database
+        # details or sensitive connection information.
         raise HTTPException(
             status_code=503,
             detail="Database connection unavailable.",
