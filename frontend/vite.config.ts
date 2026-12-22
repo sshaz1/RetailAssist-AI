@@ -18,7 +18,7 @@ export default defineConfig({
       // localhost:5173/api/health -> 127.0.0.1:8000/api/health
       '/api': {
         target: 'http://127.0.0.1:8000',
-        changeOrigin: true,
+        changeOrigin: true, // changes the forwarded request's Host header to match the backend.
       },
     },
   },
