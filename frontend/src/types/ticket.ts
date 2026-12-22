@@ -58,3 +58,23 @@ export interface TicketUpdate {
   priority?: TicketPriority
   status?: TicketStatus
 }
+
+// Represents the filters available on the Tickets page.
+//
+// An empty string means that no filter has been selected.
+// For example, category: "" means show all categories.
+export interface TicketFilters {
+  search: string
+  category: TicketCategory | ""
+  priority: TicketPriority | ""
+  status: TicketStatus | ""
+  source: TicketSource | ""
+}
+
+
+// extends inherits all properties from TicketFilters
+// and adds the pagination parameters.
+export interface TicketListParams extends TicketFilters {
+  limit: number
+  offset: number
+}
