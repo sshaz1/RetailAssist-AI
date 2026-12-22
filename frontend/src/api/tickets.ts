@@ -6,7 +6,11 @@
 
 // Import TypeScript types describing ticket objects and query parameters.
 // import type is used because these types are only needed for type checking.
-import type { Ticket, TicketListParams } from "../types/ticket"
+import type {
+  Ticket,
+  TicketListParams,
+  TicketCreate,
+} from "../types/ticket"
 
 // Relative API path forwarded to FastAPI through the Vite development proxy.
 const TICKETS_URL = "/api/tickets"
@@ -71,5 +75,37 @@ export async function getTickets(
   }
 
   // Parse the JSON response into JavaScript data and return it.
+  return response.json()
+}
+
+// Send a POST request containing the information needed
+// to create a ticket.
+export async function createTicket(
+  data: TicketCreate,
+): Promise<Ticket> {
+
+  const response = await fetch(TICKETS_URL, {
+
+    // Unlike GET, POST sends data to the backend.
+    method: "POST",
+
+    // Tell FastAPI that the request body contains JSON.
+    headers: {
+      "Content-Type": "application/json",
+    },
+
+    // Convert the TypeScript object into a JSON string
+    // that can be transmitted through HTTP.
+    body: JSON.stringify(data),
+  })
+
+  if (!response.ok) {
+    throw new Error(
+      `Failed to create ticket (${response.status})`,
+    )
+  }
+
+  // Return the complete ticket, including the ID, status,
+  // source and timestamps assigned by the backend.
   return response.json()
 }

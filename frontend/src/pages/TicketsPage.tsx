@@ -12,6 +12,7 @@ import { useEffect, useState } from "react"
 import { getTickets } from "../api/tickets"
 import TicketFilters from "../components/tickets/TicketFilters"
 import TicketTable from "../components/tickets/TicketTable"
+import TicketCreateForm from "../components/tickets/TicketCreateForm"
 
 import type {
   Ticket,
@@ -44,6 +45,9 @@ export default function TicketsPage() {
   const [tickets, setTickets] = useState<Ticket[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+
+  // Determines whether the ticket creation form is displayed.
+  const [showCreateForm, setShowCreateForm] = useState(false)
 
 
   // Draft filters represent what the employee is currently
@@ -138,6 +142,17 @@ export default function TicketsPage() {
     changeQuery(EMPTY_FILTERS, 0)
   }
 
+  function handleTicketCreated() {
+
+  // Hide the form after successful creation.
+  setShowCreateForm(false)
+
+  // Clear active filters and return to the first page.
+  // This also triggers a fresh API request, ensuring
+  // the newly created ticket appears in the list.
+  resetFilters()
+}
+
 
   // If the backend returned an eleventh record,
   // we know another page exists.
@@ -151,15 +166,42 @@ export default function TicketsPage() {
   return (
     <section className="mt-8 space-y-5">
 
-      <div>
-        <h2 className="text-2xl font-semibold text-slate-900">
-          Tickets
-        </h2>
+      {/* Display the page heading and New ticket button
+          side by side, wrapping on smaller screens. */}
+      <div className="flex flex-wrap items-center justify-between gap-4">
 
-        <p className="mt-1 text-sm text-slate-500">
-          View and manage employee support requests.
-        </p>
+        <div>
+          <h2 className="text-2xl font-semibold text-slate-900">
+            Tickets
+          </h2>
+
+          <p className="mt-1 text-sm text-slate-500">
+            View and manage employee support requests.
+          </p>
+        </div>
+
+        {/* Only display the button when the creation form is closed. */}
+        {!showCreateForm && (
+          <button
+            type="button"
+            onClick={() => setShowCreateForm(true)}
+            className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+          >
+            + New ticket
+          </button>
+        )}
+
       </div>
+
+
+      {/* Mount the form when showCreateForm is true.
+          Closing the form removes the component and its local state. */}
+      {showCreateForm && (
+        <TicketCreateForm
+          onCreated={handleTicketCreated}
+          onCancel={() => setShowCreateForm(false)}
+        />
+      )}
 
 
       {/* Pass state and functions to the child component as props.
