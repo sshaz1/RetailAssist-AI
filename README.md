@@ -213,9 +213,13 @@ npm run lint
 
 ## Documentation
 
-- [Environment Setup](docs/environment-setup.md)
-- [Development Log](docs/development-log.md)
-- [Phase 2 — Ticket Management](docs/phase-2-ticket-management.md)
+| Document | Description |
+| --- | --- |
+| [Environment Setup](docs/environment-setup.md) | Development environment and system configuration. |
+| [pgvector Feasibility](docs/pgvector-feasibility.md) | Vector storage and similarity search experiments. |
+| [AI Model Feasibility](docs/ai-model-feasibility.md) | Model selection, local inference, benchmarking and RAG experiments. |
+| [Phase 1 — Application Foundation](docs/phase-1-application-foundation.md) | Backend, frontend, database connectivity and testing infrastructure. |
+| [Phase 2 — Ticket Management](docs/phase-2-ticket-management.md) | Full-stack ticket management and integration testing. |
 
 ## Project Scope
 
