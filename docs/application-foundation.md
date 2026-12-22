@@ -268,7 +268,106 @@ creating feature-specific application tables.
 | Ollama | 11434 | Verified in Phase 0 |
 | Vite | 5173 | Pending |
 
-## 10. Progress
+## 10. Frontend Initialization
+
+The frontend was initialized using React, TypeScript, Vite
+and Tailwind CSS.
+
+| Technology | Purpose |
+| --- | --- |
+| React | Builds reusable and interactive UI components |
+| TypeScript | Adds type safety to JavaScript |
+| Vite | Development server and build tool |
+| Tailwind CSS | Utility-based styling |
+| ESLint | Detects code quality issues |
+| npm | Manages JavaScript dependencies |
+
+### Initialization
+
+```powershell
+# Initialize a React project with TypeScript.
+npm create vite@latest . -- --template react-ts
+
+# Install dependencies and Tailwind CSS.
+npm install
+npm install tailwindcss @tailwindcss/vite
+
+# Start the development server.
+npm run dev
+```
+
+ESLint was selected for linting. Vite DevTools was not enabled
+to keep the initial setup minimal.
+
+Tailwind CSS was configured through its Vite plugin.
+
+A temporary React component was created to verify that
+the frontend rendered and applied CSS styles correctly.
+
+### Verification
+
+```powershell
+npm run build
+npm run lint
+```
+
+Both the production build and lint checks passed.
+
+Status: Complete.
+
+## 11. Frontend-Backend Communication
+
+The React frontend communicates with FastAPI through
+HTTP requests and JSON responses.
+
+A Vite development proxy forwards requests beginning
+with `/api` to the backend running on port 8000.
+
+```mermaid
+flowchart LR
+    A[React Frontend :5173] <-->|HTTP and JSON| B[Vite Proxy]
+    B <-->|HTTP and JSON| C[FastAPI :8000]
+    C <--> D[(PostgreSQL :5432)]
+```
+
+### API Client
+
+The `src/api/health.ts` module uses the browser's Fetch API
+to request the backend health endpoint.
+
+API requests are separated from React components to improve
+maintainability and allow request logic to be reused.
+
+### React Concepts
+
+- **Component:** A reusable piece of the user interface.
+- **JSX:** HTML-like syntax used inside React components.
+- **State:** Information maintained by a component that can change.
+- **useState:** A React Hook for storing and updating state.
+- **useEffect:** A Hook for synchronizing with external systems.
+- **Conditional rendering:** Displaying different content based on state.
+
+The application checks the backend when the page loads and
+updates its interface according to the response.
+
+### Verification
+
+| Test | Status |
+| --- | --- |
+| Frontend rendering | Passed |
+| Backend health request | Passed |
+| Database health request through proxy | Passed |
+| Connection failure handling | Passed |
+| TypeScript compilation | Passed |
+| Production build | Passed |
+| ESLint checks | Passed |
+
+The proxy currently operates through Vite's development server.
+The health check runs when the page loads rather than continuously.
+
+Status: Complete.
+
+## 12. Progress
 
 | Milestone | Status |
 | --- | --- |
@@ -279,8 +378,8 @@ creating feature-specific application tables.
 | PostgreSQL application database | Complete |
 | SQLAlchemy integration | Complete |
 | Alembic migration infrastructure | Complete |
-| Frontend initialization | Pending |
-| Frontend-backend integration | Pending |
+| Frontend initialization | Complete |
+| Frontend-backend integration | Complete |
 | Automated testing | Pending |
 
 The backend foundation is operational. FastAPI can receive
