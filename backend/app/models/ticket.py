@@ -11,18 +11,29 @@ SQLAlchemy maps the Ticket class to a PostgreSQL table,
 allowing Python objects to represent and interact with database records.
 """
 
+# datetime represents ticket creation and modification dates and times.
 from datetime import datetime
+
+# StrEnum defines enumerations whose members have string values,
+# providing a consistent set of permitted field values.
 from enum import StrEnum
 
+# SQLAlchemy provides database column types and SQL functionality.
+# DateTime stores timestamps, while Enum restricts permitted values.
+# Integer, String and Text represent numeric and textual columns.
+# func provides access to SQL functions such as NOW().
 from sqlalchemy import DateTime, Enum, Integer, String, Text, func
+
+# Mapped specifies the Python type of an ORM attribute.
+# mapped_column defines how that attribute maps to a database column.
 from sqlalchemy.orm import Mapped, mapped_column
 
+# Import the shared parent class for all SQLAlchemy ORM models.
 from app.database import Base
 
 
-# StrEnum defines enumeration members whose values are strings.
-# This lets us restrict fields to approved values while keeping
-# those values readable in JSON responses and the database.
+# String-based enumerations centralize permitted ticket values.
+# These classes can be reused by both database models and Pydantic schemas.
 class TicketCategory(StrEnum):
     SOFTWARE = "Software"
     HARDWARE = "Hardware"
@@ -49,102 +60,124 @@ class TicketSource(StrEnum):
     AI = "AI"
 
 
-# Create a reusable SQLAlchemy enum configuration.
-# This avoids repeating the same configuration for every field.
 def enum_type(enum_class: type[StrEnum], name: str) -> Enum:
+    """
+    Create a reusable SQLAlchemy enum configuration.
+
+    Args:
+        enum_class: The string enum class containing permitted values.
+        name: The name assigned to the database constraint.
+
+    Returns:
+        A configured SQLAlchemy Enum column type.
+    """
+
     return Enum(
         enum_class,
 
-        # Give the database constraint a descriptive name.
+        # Assign a descriptive name to the database constraint.
         name=name,
 
-        # Store readable string values rather than creating
-        # a PostgreSQL-specific ENUM data type.
+        # Store values as strings rather than using
+        # PostgreSQL's native ENUM data type.
         native_enum=False,
 
-        # Generate a CHECK constraint that restricts allowed values
-        # at the database level.
+        # Generate a database CHECK constraint to reject
+        # values that are not defined in the enumeration.
         create_constraint=True,
 
-        # Validate plain strings passed into SQLAlchemy.
+        # Validate plain strings supplied to SQLAlchemy
+        # against the permitted enum values.
         validate_strings=True,
 
-        # Store enum values such as "In Progress" rather than
+        # Store enum values such as "In Progress" instead of
         # Python member names such as "IN_PROGRESS".
+        # The lambda is an anonymous function that extracts
+        # each enumeration member's string value.
         values_callable=lambda members: [
             member.value for member in members
         ],
     )
 
 
-# Inheriting from Base registers this class as an ORM model.
-# SQLAlchemy maps the class to a database table.
 class Ticket(Base):
+    """
+    Represents an individual support ticket stored in PostgreSQL.
 
-    # Specify the actual PostgreSQL table name.
+    Inheriting from Base registers the class as a SQLAlchemy ORM model,
+    allowing Python objects to represent database records.
+    """
+
+    # Specify the corresponding PostgreSQL table name.
     __tablename__ = "tickets"
 
-    # Mapped describes the Python type of a database attribute.
-    # mapped_column defines how that attribute is stored in SQL.
+    # Mapped[int] identifies the attribute as a Python integer.
+    # mapped_column defines its database column configuration.
     #
     # The primary key uniquely identifies each ticket.
-    # PostgreSQL generates its value automatically.
+    # Autoincrement allows PostgreSQL to generate new IDs automatically.
     id: Mapped[int] = mapped_column(
         Integer,
         primary_key=True,
         autoincrement=True,
     )
 
-    # VARCHAR(150) stores a short string with a maximum length.
-    # nullable=False prevents SQL NULL values.
+    # VARCHAR(150) limits the title to 150 characters.
+    # nullable=False prevents the column from containing SQL NULL.
     title: Mapped[str] = mapped_column(
         String(150),
         nullable=False,
     )
 
-    # Text supports longer issue descriptions.
+    # Text supports longer issue descriptions without
+    # a predefined character limit at the database level.
     description: Mapped[str] = mapped_column(
         Text,
         nullable=False,
     )
 
+    # Restrict the category to values defined in TicketCategory.
     category: Mapped[TicketCategory] = mapped_column(
         enum_type(TicketCategory, "ticket_category"),
         nullable=False,
     )
 
+    # Restrict the priority to Low, Medium or High.
     priority: Mapped[TicketPriority] = mapped_column(
         enum_type(TicketPriority, "ticket_priority"),
         nullable=False,
     )
 
-    # New tickets start with an Open status.
-    # server_default tells PostgreSQL to assign the default value
-    # when a new record omits this column.
+    # New tickets default to Open when no status is supplied.
+    # server_default assigns the default at the database level,
+    # rather than exclusively within the Python application.
     status: Mapped[TicketStatus] = mapped_column(
         enum_type(TicketStatus, "ticket_status"),
         nullable=False,
         server_default=TicketStatus.OPEN.value,
     )
 
-    # Tickets are initially assumed to be manually created.
-    # The future AI workflow can explicitly assign the AI source.
+    # Track whether a ticket was created manually or through AI.
+    # New tickets default to Manual unless explicitly assigned AI.
     source: Mapped[TicketSource] = mapped_column(
         enum_type(TicketSource, "ticket_source"),
         nullable=False,
         server_default=TicketSource.MANUAL.value,
     )
 
-    # PostgreSQL generates the creation timestamp automatically.
-    # timezone=True enables timezone-aware timestamp storage.
+    # Record the ticket's creation timestamp.
+    # timezone=True uses PostgreSQL's timezone-aware timestamp type.
+    # func.now() invokes the database's NOW() function.
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
         server_default=func.now(),
     )
 
-    # Set the initial timestamp when the record is created.
-    # onupdate updates the timestamp when SQLAlchemy modifies it.
+    # Record the most recent modification timestamp.
+    # server_default sets the initial timestamp during insertion.
+    # onupdate invokes NOW() during SQLAlchemy-managed updates
+    # when no explicit updated_at value is supplied.
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
