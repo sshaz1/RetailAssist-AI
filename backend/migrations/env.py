@@ -60,24 +60,31 @@ def run_migrations_offline():
         context.run_migrations()
 
 
+def do_run_migrations(connection):
+    """Apply database migrations using the supplied connection."""
+
+    context.configure(
+        connection=connection,
+        target_metadata=target_metadata,
+    )
+
+    with context.begin_transaction():
+        context.run_migrations()
+
+
 def run_migrations_online():
-    """Connect to PostgreSQL and execute database migrations directly."""
+    """Run migrations against the application or test database."""
 
-    # Reuse the application's configured SQLAlchemy engine.
-    # The with statement automatically releases the connection afterward.
-    with engine.connect() as connection:
+    # Check whether an external connection was provided.
+    # Integration tests provide their own test database connection.
+    connection = config.attributes.get("connection")
 
-        # Configure Alembic with the active database connection
-        # and the intended ORM table definitions.
-        context.configure(
-            connection=connection,
-            target_metadata=target_metadata,
-        )
-
-        # Execute migration operations within Alembic's transaction context.
-        # Transactions help maintain database consistency if an error occurs.
-        with context.begin_transaction():
-            context.run_migrations()
+    if connection is not None:
+        do_run_migrations(connection)
+    else:
+        # Normal Alembic commands continue using the application database.
+        with engine.connect() as connection:
+            do_run_migrations(connection)
 
 
 # Select the migration execution mode based on the Alembic command.
