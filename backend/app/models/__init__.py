@@ -17,5 +17,7 @@ from models.main import models
 # This registers its table definition in SQLAlchemy's Base.metadata.
 from app.models.ticket import Ticket
 
+from app.models.document import Document, DocumentChunk
+
 # Define the public exports of this package.
 __all__ = ["Ticket"]
