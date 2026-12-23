@@ -213,3 +213,38 @@ All 96 backend tests passed.
 Real-world retrieval quality will be evaluated during Phase 4.
 
 **Status:** Passed.
+
+## 10. Knowledge Base REST API
+
+The document management service (`app/services/documents.py`)
+handles document retrieval, pagination and deletion.
+
+The API router (`app/api/documents.py`) exposes the knowledge
+base functionality through REST endpoints.
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| POST | `/api/documents` | Upload and process a document. |
+| GET | `/api/documents` | List documents. |
+| GET | `/api/documents/search` | Perform semantic search. |
+| GET | `/api/documents/{id}` | Retrieve document metadata. |
+| GET | `/api/documents/{id}/chunks` | Preview extracted passages. |
+| DELETE | `/api/documents/{id}` | Delete a document and its chunks. |
+
+File uploads use multipart/form-data instead of JSON.
+The python-multipart package enables FastAPI to process
+these requests.
+
+Fictional Northstar Retail policies are stored in
+`sample_data/knowledge_base/` for reproducible demonstrations
+and testing.
+
+### Verification
+
+- Successful document uploads through Swagger UI.
+- Real embedding generation through Ollama.
+- Document and vector persistence in PostgreSQL.
+- Semantic retrieval, duplicate detection and document previews.
+- All 96 existing backend tests passed.
+
+**Status:** Passed.

@@ -1,0 +1,5 @@
+﻿Northstar Retail - Barcode Scanner Troubleshooting
+
+Check the scanner cable for loose connections.
+Restart the checkout terminal and test the scanner again.
+If the issue continues, create a hardware support ticket.

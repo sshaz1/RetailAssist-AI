@@ -27,6 +27,8 @@ from app.database import engine
 # Import the ticket router containing our ticket REST endpoints.
 from app.api.tickets import router as ticket_router
 
+from app.api.documents import router as documents_router
+
 # Initialize FastAPI with application metadata.
 # These details also appear in the automatically generated API documentation.
 app = FastAPI(
@@ -37,6 +39,7 @@ app = FastAPI(
 
 # Register all ticket endpoints with the main FastAPI application.
 app.include_router(ticket_router)
+app.include_router(documents_router)
 
 # Register an HTTP GET endpoint under the Health documentation category.
 @app.get("/api/health", tags=["Health"])
