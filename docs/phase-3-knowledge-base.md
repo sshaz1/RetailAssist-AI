@@ -273,3 +273,31 @@ for reuse across ticket and document tests.
   after execution, confirming test isolation.
 
 **Status:** Passed.
+
+## 12. Knowledge Base Frontend
+
+A dedicated React Knowledge Base screen was introduced with
+navigation between Tickets and Knowledge Base.
+
+The document API module communicates with FastAPI using fetch().
+File uploads use FormData to construct multipart requests.
+
+The interface supports:
+
+- PDF, TXT and Markdown uploads.
+- Document listing and pagination.
+- Processing status and error messages.
+- Duplicate upload error handling.
+- Disabled submission controls during processing.
+
+### Verification
+
+A fictional Markdown price discrepancy policy was successfully
+uploaded through React and processed through Ollama.
+
+Two chunks were generated, each containing a 1024-dimensional
+embedding stored in PostgreSQL.
+
+The frontend build and ESLint checks passed.
+
+**Status:** Passed.
