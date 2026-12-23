@@ -46,3 +46,14 @@ class DocumentChunkRead(BaseModel):
     chunk_index: int
     page_number: int | None
     content: str
+
+class KnowledgeSearchResult(BaseModel):
+    """Represents a relevant passage retrieved from the knowledge base."""
+
+    chunk_id: int
+    document_id: int
+    filename: str
+    chunk_index: int
+    page_number: int | None
+    content: str
+    similarity: float

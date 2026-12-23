@@ -183,3 +183,33 @@ for reuse across ticket and knowledge base integration tests.
 - All three test database tables contained zero records.
 
 **Status:** Passed.
+
+## 9. Semantic Similarity Search
+
+The knowledge search service
+(`backend/app/services/knowledge_search.py`) retrieves relevant
+document passages based on their meaning.
+
+1. Generate an embedding for the employee's question.
+2. Compare it with stored embeddings using cosine distance.
+3. Convert distance into similarity.
+4. Return the highest-ranking passages with source information.
+
+Only documents with Ready status are searchable.
+
+The service supports configurable result limits and an optional
+minimum similarity threshold.
+
+Retrieval instructions are included when embedding questions
+to guide the Qwen3 embedding model toward relevant retail policies.
+
+### Verification
+
+10 integration tests verified similarity ranking, result limits,
+threshold filtering and document status filtering using PostgreSQL.
+
+All 96 backend tests passed.
+
+Real-world retrieval quality will be evaluated during Phase 4.
+
+**Status:** Passed.
