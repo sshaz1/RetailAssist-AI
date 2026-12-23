@@ -92,3 +92,30 @@ are not needed when displaying documents to employees.
 total backend test count to 57.
 
 **Status:** Passed.
+
+## 6. Document Chunking
+
+The chunking service (`backend/app/services/chunking.py`)
+divides extracted text into smaller, overlapping passages.
+
+| Setting | Value |
+| --- | --- |
+| Chunk size | 150 words |
+| Overlap | 30 words (20%) |
+| Chunk indexing | Sequential, starting at zero |
+
+Overlapping passages help preserve context that might otherwise
+be lost when text is divided.
+
+PDF page numbers are preserved for future citations, and chunks
+do not span multiple PDF pages.
+
+Word-based chunking was selected for its simplicity.
+Chunk size and overlap will be evaluated during RAG testing.
+
+### Verification
+
+10 chunking unit tests passed, bringing the total backend
+test count to 67.
+
+**Status:** Passed.
