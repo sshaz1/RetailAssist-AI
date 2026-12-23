@@ -1,0 +1,20 @@
+Northstar Retail - Till Discrepancy and Reconciliation
+
+Policy ID: SO-04 | Version: 1.0 | Fictional revision: 2026-12-01
+Fictional training document - not a real retailer policy.
+
+End of shift
+
+The assigned employee follows the approved till count process with the shift lead. Compare the recorded transaction totals with the counted amounts. Recount once if a discrepancy is detected. Do not use personal funds, alter transaction records or transfer cash between tills to conceal a discrepancy.
+
+Reporting threshold
+
+All confirmed discrepancies must be recorded in the reconciliation log. A discrepancy greater than $5, whether short or over, must be reported to the supervisor before the shift is closed. A discrepancy of $5 or less still requires recording and shift lead review.
+
+System problems
+
+If the point-of-sale system cannot generate an end-of-shift report, notify the supervisor and create a Software ticket noting the terminal, date, error message and troubleshooting completed. Do not include full payment details. Follow the supervisor’s temporary instruction for reconciliation.
+
+Resolution
+
+The supervisor reviews the count and decides whether further investigation is needed. Document the approved outcome and preserve the original records. Employees must not change a completed reconciliation without authorization.

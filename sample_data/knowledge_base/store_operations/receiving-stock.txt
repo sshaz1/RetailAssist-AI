@@ -1,0 +1,20 @@
+Northstar Retail - Merchandise Receiving Procedure
+
+Policy ID: SO-05 | Version: 1.0 | Fictional revision: 2026-12-01
+Fictional training document - not a real retailer policy.
+
+Receiving
+
+The receiving lead matches the delivery reference against the expected shipment in the inventory system. Count the packages and verify product quantities against the delivery record. Check for obvious signs of damage before confirming receipt.
+
+Discrepancies
+
+Record shortages, overages and damaged items separately. Preserve the delivery reference and affected product barcodes. Notify the receiving lead before finalizing any disputed quantity. Do not record expected quantities as received if they cannot be verified.
+
+Stock placement
+
+Label accepted goods as required and move them to the assigned storage or sales location. Keep disputed or damaged goods separate until the lead determines the next action. Do not mix unverified products into saleable stock.
+
+System outage
+
+If the receiving system is unavailable, retain the approved delivery record and inform the lead. Create a Software or Network ticket according to the observed issue and enter the verified quantities once service is restored under the lead’s direction. Do not submit a duplicate receiving record.

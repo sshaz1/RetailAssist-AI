@@ -1,0 +1,164 @@
+[
+  {
+    "path": "customer_service/return-policy.txt",
+    "policy_id": "CS-01",
+    "title": "Return Policy",
+    "format": "txt",
+    "pages": null,
+    "words": 212,
+    "sha256": "8f4161f46ea92734b33be25fbd5b69c4ad2d3f9200eb54d3eee81d249a65ff5d"
+  },
+  {
+    "path": "customer_service/refund-exchange-procedure.pdf",
+    "policy_id": "CS-02",
+    "title": "Refund and Exchange Procedure",
+    "format": "pdf",
+    "pages": 1,
+    "words": 209,
+    "sha256": "77bc22e2fec9b8bca47be6fd0017353be65122bcb8ec5a06eaa5c06d5eb9f393"
+  },
+  {
+    "path": "customer_service/customer-complaints.md",
+    "policy_id": "CS-03",
+    "title": "Customer Complaints and Escalation",
+    "format": "md",
+    "pages": null,
+    "words": 203,
+    "sha256": "0d3ce2024309be66c17821324b307ffec2acd4eac2f2bb49f14ab269ad464d66"
+  },
+  {
+    "path": "customer_service/order-pickup.txt",
+    "policy_id": "CS-04",
+    "title": "Online Order Pickup Procedure",
+    "format": "txt",
+    "pages": null,
+    "words": 201,
+    "sha256": "36c7b10fdcc7bd6b28c692e942f571bb80e81cd1fff72498c8c1d25edf387b9f"
+  },
+  {
+    "path": "store_operations/price-discrepancy-policy.md",
+    "policy_id": "SO-01",
+    "title": "Price Discrepancy Policy",
+    "format": "md",
+    "pages": null,
+    "words": 216,
+    "sha256": "78fe2f8a1fc85814c9a50aff8fa10bb0e412e2972b514415f4f1851226bef8ee"
+  },
+  {
+    "path": "store_operations/opening-closing-procedure.pdf",
+    "policy_id": "SO-02",
+    "title": "Store Opening and Closing Procedure",
+    "format": "pdf",
+    "pages": 2,
+    "words": 258,
+    "sha256": "7174e42411d673293028facf18f5c90d3a9e698aae250386ffbe9d26d3201ebd"
+  },
+  {
+    "path": "store_operations/inventory-count.md",
+    "policy_id": "SO-03",
+    "title": "Inventory Count and Stock Discrepancy",
+    "format": "md",
+    "pages": null,
+    "words": 204,
+    "sha256": "6ae4099b7774bca7cb02cc06aa7f685ef127e27ef56d6d1b1eb96ab1ba7bc3ee"
+  },
+  {
+    "path": "store_operations/till-discrepancy.txt",
+    "policy_id": "SO-04",
+    "title": "Till Discrepancy and Reconciliation",
+    "format": "txt",
+    "pages": null,
+    "words": 192,
+    "sha256": "e3ad30b084d95c9e22588f9d7039434cc2fe445b44dd0011f79b594a82b973fd"
+  },
+  {
+    "path": "store_operations/receiving-stock.txt",
+    "policy_id": "SO-05",
+    "title": "Merchandise Receiving Procedure",
+    "format": "txt",
+    "pages": null,
+    "words": 184,
+    "sha256": "61d5284bbf5d8da1c572868b9e93d6fa9fa468aacf2c009983eb581bebd5cbb3"
+  },
+  {
+    "path": "it_support/password-policy.txt",
+    "policy_id": "IT-01",
+    "title": "Password Reset Policy",
+    "format": "txt",
+    "pages": null,
+    "words": 199,
+    "sha256": "20f2b46925a27e457f4f546b5551a7158fb444910fcde8c24000d1e560236f19"
+  },
+  {
+    "path": "it_support/scanner-guide.txt",
+    "policy_id": "IT-02",
+    "title": "Barcode Scanner Troubleshooting",
+    "format": "txt",
+    "pages": null,
+    "words": 209,
+    "sha256": "4839fd128d7665caa783a06c0601f493a215b78d7610d69ff96ccaff1c9edce3"
+  },
+  {
+    "path": "it_support/pos-troubleshooting.pdf",
+    "policy_id": "IT-03",
+    "title": "Point-of-Sale Application Troubleshooting",
+    "format": "pdf",
+    "pages": 1,
+    "words": 198,
+    "sha256": "b457299702951b045b337f3fdfce2fdf863802fb733d6fce24b4f81c937fa5a2"
+  },
+  {
+    "path": "it_support/network-troubleshooting.md",
+    "policy_id": "IT-04",
+    "title": "Network Connectivity Troubleshooting",
+    "format": "md",
+    "pages": null,
+    "words": 199,
+    "sha256": "3e76cb4a6613a0ac80f24350fa3e9f3f02632b48168d26c2222215e7e217e010"
+  },
+  {
+    "path": "employee_policies/attendance-policy.md",
+    "policy_id": "HR-01",
+    "title": "Attendance and Absence Reporting",
+    "format": "md",
+    "pages": null,
+    "words": 200,
+    "sha256": "a73ad486a8179ea9c72fe93453375bc29223ddbcb0af0b48344303c5de0bd35b"
+  },
+  {
+    "path": "employee_policies/schedule-change-policy.txt",
+    "policy_id": "HR-02",
+    "title": "Shift Changes and Schedule Requests",
+    "format": "txt",
+    "pages": null,
+    "words": 189,
+    "sha256": "ff10f6dba87eb170975208ba7a0c5fdf997b51c5f6cf6ae02f6a092a5f86e7b4"
+  },
+  {
+    "path": "employee_policies/break-coordination.pdf",
+    "policy_id": "HR-03",
+    "title": "Break Coordination Procedure",
+    "format": "pdf",
+    "pages": 1,
+    "words": 185,
+    "sha256": "e16bbed70e85b8352da28f333afc47e0920f761a24557ccc81b1157272d5bf28"
+  },
+  {
+    "path": "escalation_procedures/supervisor-approval.md",
+    "policy_id": "ESC-01",
+    "title": "Supervisor Approval and Escalation Matrix",
+    "format": "md",
+    "pages": null,
+    "words": 210,
+    "sha256": "e9c17a2886a2e9f5b404fefe29a61640cb657b3b57b2626ac1217648121af61c"
+  },
+  {
+    "path": "escalation_procedures/support-ticket-procedure.pdf",
+    "policy_id": "ESC-02",
+    "title": "Support Ticket Creation and Incident Reporting",
+    "format": "pdf",
+    "pages": 1,
+    "words": 226,
+    "sha256": "a907ea3189a95acd3db4884e9bbb48d58bd71f92135727d2a764e35847cdb0a0"
+  }
+]

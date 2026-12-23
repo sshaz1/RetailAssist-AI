@@ -1,6 +1,20 @@
-﻿Northstar Retail - Return Policy
+Northstar Retail - Return Policy
 
-Customers can return eligible products within 30 days of purchase.
-Employees must verify the original receipt before processing a return.
-Refunds are issued using the original payment method.
-Defective products may be exchanged according to store policy.
+Policy ID: CS-01 | Version: 1.0 | Fictional revision: 2026-12-01
+Fictional training document - not a real retailer policy.
+
+Eligibility
+
+Customers can return eligible products within 30 days of purchase. The purchase date shown on the original receipt starts the return window. Employees must verify the original receipt (paper or digital) and match the item barcode to the receipt before processing a return. Inspect the item and check any included accessories. Items sold as final sale are not eligible for the standard change-of-mind return. Refer defective items or disputed eligibility to the supervisor under the Refund and Exchange Procedure.
+
+Missing receipt or late return
+
+If the customer cannot provide an original receipt, ask a supervisor to review the case. Do not authorize a return or promise a refund without verified purchase information. Returns requested after the 30-day window also require supervisor review; approval is not guaranteed.
+
+Completion
+
+For an approved return, record the item, reason and receipt reference in the point-of-sale system. Refunds are issued using the original payment method. If the system cannot complete the transaction, follow the Refund and Exchange Procedure and notify a supervisor. Do not retain payment card details.
+
+Related policies
+
+CS-02 Refund and Exchange Procedure; CS-03 Customer Complaints; ESC-01 Supervisor Approval Matrix.

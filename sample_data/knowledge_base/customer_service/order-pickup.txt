@@ -1,0 +1,20 @@
+Northstar Retail - Online Order Pickup Procedure
+
+Policy ID: CS-04 | Version: 1.0 | Fictional revision: 2026-12-01
+Fictional training document - not a real retailer policy.
+
+Prepare the order
+
+Check the pickup order number in the store system and confirm it is marked Ready for Pickup. Locate the labelled package and verify the order number on the package. Do not mark an order collected before handing over the goods.
+
+Verify the customer
+
+Ask the customer for their pickup confirmation and match the order number. When the system indicates identity verification is required, follow the displayed instructions; do not photocopy identification. A different person collecting an order must be listed as an authorized pickup contact in the system or referred to a supervisor.
+
+Missing or incomplete order
+
+If an item is missing or a package is damaged, do not mark that item collected. Notify the pickup lead and explain that the order is being reviewed. Do not substitute products or issue an unapproved refund.
+
+Completion
+
+Hand over the verified order, mark it collected, and provide the completion confirmation. For a system error that prevents completion, create a Software support ticket with the order reference and terminal number, without recording sensitive payment information.

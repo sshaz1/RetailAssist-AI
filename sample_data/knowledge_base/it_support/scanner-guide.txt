@@ -1,5 +1,20 @@
-﻿Northstar Retail - Barcode Scanner Troubleshooting
+Northstar Retail - Barcode Scanner Troubleshooting
 
-Check the scanner cable for loose connections.
-Restart the checkout terminal and test the scanner again.
-If the issue continues, create a hardware support ticket.
+Policy ID: IT-02 | Version: 1.0 | Fictional revision: 2026-12-01
+Fictional training document - not a real retailer policy.
+
+Initial checks
+
+Check the scanner cable for loose connections. Verify that the scanner is connected to the assigned checkout and is powered on. Test with a product barcode known to be readable. If the scanner cannot read only one product, verify the label and follow the product lookup procedure rather than assuming the hardware is defective.
+
+Restart
+
+Restart the checkout terminal and test the scanner again only after the current transaction has been completed or moved under the shift lead’s direction. Do not open the scanner housing or alter device drivers. If the scanner is shared wireless equipment, check the approved charging station and consult the shift lead before changing its configuration.
+
+Escalation
+
+If the issue continues, create a hardware support ticket. Include checkout terminal number, device identifier if available, observed symptoms, whether other scanners are affected, and troubleshooting already attempted. Do not include customer payment data.
+
+Priority
+
+An isolated scanner fault with an alternate checkout available is normally Medium priority. If several checkouts cannot scan items and customer transactions are substantially disrupted, notify the supervisor and explain the impact for High priority review.

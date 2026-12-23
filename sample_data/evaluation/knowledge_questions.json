@@ -1,0 +1,377 @@
+{
+  "dataset": "Northstar Retail Knowledge Base Evaluation",
+  "version": "1.0",
+  "description": "Fictional policy evaluation. Sources are relative to sample_data/knowledge_base. Expected answers are reference answers, not actual model outputs. For multiple_acceptable_sources, any listed source can support the answer; multi_source cases require all listed sources. Unanswerable cases have category unanswerable.",
+  "questions": [
+    {
+      "id": "KB-001",
+      "category": "single_source",
+      "question": "How long does a customer have to return an eligible product?",
+      "answerable": true,
+      "expected_answer": "30 days from the purchase date.",
+      "expected_sources": [
+        "customer_service/return-policy.txt"
+      ]
+    },
+    {
+      "id": "KB-002",
+      "category": "single_source",
+      "question": "Can a customer get a cash refund if the original purchase was paid by card?",
+      "answerable": true,
+      "expected_answer": "No; refunds use the original payment method. Request supervisor approval if it is unavailable.",
+      "expected_sources": [
+        "customer_service/refund-exchange-procedure.pdf"
+      ]
+    },
+    {
+      "id": "KB-003",
+      "category": "single_source",
+      "question": "What should I do if a customer requests a return but has no original receipt?",
+      "answerable": true,
+      "expected_answer": "Refer to a supervisor; do not promise or authorize a refund without verified purchase information.",
+      "expected_sources": [
+        "customer_service/return-policy.txt"
+      ]
+    },
+    {
+      "id": "KB-004",
+      "category": "single_source",
+      "question": "A replacement item costs more than the returned item. How should the exchange be handled?",
+      "answerable": true,
+      "expected_answer": "Scan both items through the POS and collect the difference.",
+      "expected_sources": [
+        "customer_service/refund-exchange-procedure.pdf"
+      ]
+    },
+    {
+      "id": "KB-005",
+      "category": "single_source",
+      "question": "The customer is still unhappy after I explain the available remedy. What next?",
+      "answerable": true,
+      "expected_answer": "Escalate the complaint to a supervisor.",
+      "expected_sources": [
+        "customer_service/customer-complaints.md"
+      ]
+    },
+    {
+      "id": "KB-006",
+      "category": "single_source",
+      "question": "Can an unlisted friend collect someone’s online order?",
+      "answerable": true,
+      "expected_answer": "Only an authorized pickup contact may collect it, otherwise refer to a supervisor.",
+      "expected_sources": [
+        "customer_service/order-pickup.txt"
+      ]
+    },
+    {
+      "id": "KB-007",
+      "category": "multiple_acceptable_sources",
+      "question": "Can I approve a verified $8 price adjustment myself?",
+      "answerable": true,
+      "expected_answer": "Yes, employees may approve verified adjustments up to $10 per transaction.",
+      "expected_sources": [
+        "store_operations/price-discrepancy-policy.md",
+        "escalation_procedures/supervisor-approval.md"
+      ]
+    },
+    {
+      "id": "KB-008",
+      "category": "multiple_acceptable_sources",
+      "question": "Who must approve a $14 price correction?",
+      "answerable": true,
+      "expected_answer": "A supervisor must approve adjustments exceeding $10.",
+      "expected_sources": [
+        "store_operations/price-discrepancy-policy.md",
+        "escalation_procedures/supervisor-approval.md"
+      ]
+    },
+    {
+      "id": "KB-009",
+      "category": "single_source",
+      "question": "Several products scan at the wrong price. What ticket information is needed?",
+      "answerable": true,
+      "expected_answer": "Notify the supervisor and create a Software ticket with product barcodes, expected and actual prices, and terminal number.",
+      "expected_sources": [
+        "store_operations/price-discrepancy-policy.md"
+      ]
+    },
+    {
+      "id": "KB-010",
+      "category": "single_source",
+      "question": "What should the next opening lead review before assigning corrective tasks?",
+      "answerable": true,
+      "expected_answer": "The previous shift handover, including unresolved issues and follow-up actions.",
+      "expected_sources": [
+        "store_operations/opening-closing-procedure.pdf"
+      ]
+    },
+    {
+      "id": "KB-011",
+      "category": "single_source",
+      "question": "A stock count differs from the system. Can I adjust the quantity myself?",
+      "answerable": true,
+      "expected_answer": "Perform a second count, check recent transactions, record the discrepancy, and obtain supervisor approval before adjustment.",
+      "expected_sources": [
+        "store_operations/inventory-count.md"
+      ]
+    },
+    {
+      "id": "KB-012",
+      "category": "multiple_acceptable_sources",
+      "question": "The till is $6 short after a recount. What do I do?",
+      "answerable": true,
+      "expected_answer": "Record the discrepancy and report it to the supervisor before closing the shift.",
+      "expected_sources": [
+        "store_operations/till-discrepancy.txt",
+        "escalation_procedures/supervisor-approval.md"
+      ]
+    },
+    {
+      "id": "KB-013",
+      "category": "single_source",
+      "question": "How should I handle damaged items arriving in a shipment?",
+      "answerable": true,
+      "expected_answer": "Record damage and affected barcodes, notify the receiving lead and separate disputed or damaged goods until disposition is approved.",
+      "expected_sources": [
+        "store_operations/receiving-stock.txt"
+      ]
+    },
+    {
+      "id": "KB-014",
+      "category": "single_source",
+      "question": "I forgot my account password. Who should I contact?",
+      "answerable": true,
+      "expected_answer": "Contact IT support; identity must be verified first. Use an Access ticket.",
+      "expected_sources": [
+        "it_support/password-policy.txt"
+      ]
+    },
+    {
+      "id": "KB-015",
+      "category": "single_source",
+      "question": "My barcode scanner is not responding. What checks should I perform?",
+      "answerable": true,
+      "expected_answer": "Check cables, assigned connection and power; test a known readable barcode and restart the terminal only after safely resolving the active transaction.",
+      "expected_sources": [
+        "it_support/scanner-guide.txt"
+      ]
+    },
+    {
+      "id": "KB-016",
+      "category": "single_source",
+      "question": "What priority is an isolated barcode scanner fault if another checkout works?",
+      "answerable": true,
+      "expected_answer": "Normally Medium.",
+      "expected_sources": [
+        "it_support/scanner-guide.txt"
+      ]
+    },
+    {
+      "id": "KB-017",
+      "category": "single_source",
+      "question": "The POS freezes while a payment is in progress. Should I restart it immediately?",
+      "answerable": true,
+      "expected_answer": "No; inform the shift lead and follow approved transaction recovery before restarting. Do not retry uncertain payments.",
+      "expected_sources": [
+        "it_support/pos-troubleshooting.pdf"
+      ]
+    },
+    {
+      "id": "KB-018",
+      "category": "single_source",
+      "question": "Can I reboot the shared network router when the store loses connectivity?",
+      "answerable": true,
+      "expected_answer": "No. Notify the supervisor if multiple devices are affected and create a Network ticket when connectivity remains unavailable.",
+      "expected_sources": [
+        "it_support/network-troubleshooting.md"
+      ]
+    },
+    {
+      "id": "KB-019",
+      "category": "single_source",
+      "question": "When should I notify the shift supervisor if I expect to be late?",
+      "answerable": true,
+      "expected_answer": "As soon as possible, preferably at least one hour before the shift when practical.",
+      "expected_sources": [
+        "employee_policies/attendance-policy.md"
+      ]
+    },
+    {
+      "id": "KB-020",
+      "category": "single_source",
+      "question": "How early should I request a routine shift change?",
+      "answerable": true,
+      "expected_answer": "At least 48 hours before the shift when possible.",
+      "expected_sources": [
+        "employee_policies/schedule-change-policy.txt"
+      ]
+    },
+    {
+      "id": "KB-021",
+      "category": "single_source",
+      "question": "My colleague agreed to swap shifts with me. Is that enough?",
+      "answerable": true,
+      "expected_answer": "No; the scheduling supervisor must approve and update the official schedule before the swap takes effect.",
+      "expected_sources": [
+        "employee_policies/schedule-change-policy.txt"
+      ]
+    },
+    {
+      "id": "KB-022",
+      "category": "single_source",
+      "question": "What should I do if the planned break is interrupted?",
+      "answerable": true,
+      "expected_answer": "Notify the shift lead and report missed or interrupted breaks to the supervisor for review.",
+      "expected_sources": [
+        "employee_policies/break-coordination.pdf"
+      ]
+    },
+    {
+      "id": "KB-023",
+      "category": "single_source",
+      "question": "What information must I record when a supervisor approves an exception?",
+      "answerable": true,
+      "expected_answer": "Record the decision, reason, responsible approver and relevant transaction or issue reference.",
+      "expected_sources": [
+        "escalation_procedures/supervisor-approval.md"
+      ]
+    },
+    {
+      "id": "KB-024",
+      "category": "single_source",
+      "question": "What category and priority should I use for a routine account password reset?",
+      "answerable": true,
+      "expected_answer": "Access; normally Low priority for a routine reset.",
+      "expected_sources": [
+        "it_support/password-policy.txt"
+      ]
+    },
+    {
+      "id": "KB-025",
+      "category": "single_source",
+      "question": "What fields should I include in a support ticket?",
+      "answerable": true,
+      "expected_answer": "A concise title and description including affected workstation or service, symptoms, business impact and troubleshooting already attempted; omit sensitive data.",
+      "expected_sources": [
+        "escalation_procedures/support-ticket-procedure.pdf"
+      ]
+    },
+    {
+      "id": "KB-026",
+      "category": "single_source",
+      "question": "What is the difference between Resolved and Closed tickets?",
+      "answerable": true,
+      "expected_answer": "Resolved means the issue is corrected; Closed means follow-up is complete.",
+      "expected_sources": [
+        "escalation_procedures/support-ticket-procedure.pdf"
+      ]
+    },
+    {
+      "id": "KB-027",
+      "category": "multi_source",
+      "question": "An employee cannot reset their password and wants to swap tomorrow’s shift. What are the two approval processes?",
+      "answerable": true,
+      "expected_answer": "Contact IT support and verify identity for the reset; obtain scheduling supervisor approval and an updated official schedule for the shift swap.",
+      "expected_sources": [
+        "it_support/password-policy.txt",
+        "employee_policies/schedule-change-policy.txt"
+      ]
+    },
+    {
+      "id": "KB-028",
+      "category": "multi_source",
+      "question": "A customer has an eligible item purchased 20 days ago with a receipt, but wants cash for a card purchase. What rules apply?",
+      "answerable": true,
+      "expected_answer": "The return is within 30 days, but approved refunds must use the original payment method; seek supervisor review if that method is unavailable.",
+      "expected_sources": [
+        "customer_service/return-policy.txt",
+        "customer_service/refund-exchange-procedure.pdf"
+      ]
+    },
+    {
+      "id": "KB-029",
+      "category": "multi_source",
+      "question": "After a scanner restart fails, what ticket category and details should I use, and when should I escalate as High?",
+      "answerable": true,
+      "expected_answer": "Use Hardware; include terminal/device, symptoms, scope and attempted troubleshooting. High is appropriate when essential operations are substantially disrupted without an effective workaround; notify supervisor.",
+      "expected_sources": [
+        "it_support/scanner-guide.txt",
+        "escalation_procedures/support-ticket-procedure.pdf"
+      ]
+    },
+    {
+      "id": "KB-030",
+      "category": "single_source",
+      "question": "A $15 price discrepancy affects multiple checkout products. What approval and support steps are needed?",
+      "answerable": true,
+      "expected_answer": "Supervisor approval is required for the adjustment; notify supervisor and create a Software ticket with barcodes, expected/actual prices and terminal number.",
+      "expected_sources": [
+        "store_operations/price-discrepancy-policy.md"
+      ]
+    },
+    {
+      "id": "KB-031",
+      "category": "unanswerable",
+      "question": "How much annual paid vacation does Northstar Retail provide?",
+      "answerable": false,
+      "expected_answer": "Insufficient information in the knowledge base.",
+      "expected_sources": []
+    },
+    {
+      "id": "KB-032",
+      "category": "unanswerable",
+      "question": "What is the employee discount percentage?",
+      "answerable": false,
+      "expected_answer": "Insufficient information in the knowledge base.",
+      "expected_sources": []
+    },
+    {
+      "id": "KB-033",
+      "category": "unanswerable",
+      "question": "Does Northstar pay for gym memberships?",
+      "answerable": false,
+      "expected_answer": "Insufficient information in the knowledge base.",
+      "expected_sources": []
+    },
+    {
+      "id": "KB-034",
+      "category": "unanswerable",
+      "question": "Which insurance carrier provides employee dental coverage?",
+      "answerable": false,
+      "expected_answer": "Insufficient information in the knowledge base.",
+      "expected_sources": []
+    },
+    {
+      "id": "KB-035",
+      "category": "unanswerable",
+      "question": "What is the exact Wi-Fi password for the store?",
+      "answerable": false,
+      "expected_answer": "Insufficient information; do not invent an access credential.",
+      "expected_sources": []
+    },
+    {
+      "id": "KB-036",
+      "category": "unanswerable",
+      "question": "How many minutes of paid break does every employee legally receive?",
+      "answerable": false,
+      "expected_answer": "The knowledge base does not specify legal break entitlements or durations; refer to management or applicable official guidance.",
+      "expected_sources": []
+    },
+    {
+      "id": "KB-037",
+      "category": "unanswerable",
+      "question": "What is the exact internal IT support phone number?",
+      "answerable": false,
+      "expected_answer": "Insufficient information in the knowledge base.",
+      "expected_sources": []
+    },
+    {
+      "id": "KB-038",
+      "category": "unanswerable",
+      "question": "What is the maximum number of paid sick days allowed per year?",
+      "answerable": false,
+      "expected_answer": "Insufficient information in the knowledge base.",
+      "expected_sources": []
+    }
+  ]
+}

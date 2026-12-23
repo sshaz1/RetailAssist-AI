@@ -1,0 +1,20 @@
+Northstar Retail - Shift Changes and Schedule Requests
+
+Policy ID: HR-02 | Version: 1.0 | Fictional revision: 2026-12-01
+Fictional training document - not a real retailer policy.
+
+Request a change
+
+Employees submit schedule change requests to the scheduling supervisor. Include the affected date, original shift and requested change. Routine requests should be submitted at least 48 hours before the shift when possible. Urgent requests may be considered on shorter notice.
+
+Shift swaps
+
+Both employees must agree to a proposed swap and provide the relevant shift details. The scheduling supervisor must approve the swap and update the official schedule before it takes effect. A verbal agreement between employees alone is not approval.
+
+Pending requests
+
+Until a change is approved and appears on the official schedule or is confirmed through the approved channel, employees should follow the existing schedule. If the request concerns an unexpected absence or late arrival, follow HR-01 instead of waiting for a routine scheduling decision.
+
+System issues
+
+If the scheduling system is unavailable, contact the scheduling supervisor. A technical issue affecting schedule access should be reported as an Access or Software support ticket depending on the failure.
