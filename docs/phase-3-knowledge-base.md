@@ -5,222 +5,274 @@
 Build a searchable knowledge base containing company policies
 and operational procedures.
 
-Documents will be converted into smaller text passages and
-vector embeddings, allowing the AI assistant to retrieve
-relevant information based on meaning rather than keywords alone.
+Documents are divided into smaller text passages and converted
+into vector embeddings, allowing the AI assistant to retrieve
+information based on meaning rather than keywords alone.
 
-## 2. Database Architecture
+This phase establishes the retrieval foundation for
+Retrieval-Augmented Generation (RAG).
 
-Two SQLAlchemy models were introduced in
-`backend/app/models/document.py`.
+## 2. Architecture
+
+```mermaid
+flowchart TD
+    A[React Knowledge Base] <-->|REST API| B[FastAPI Document Router]
+    B --> C[Document Ingestion Service]
+    B --> D[Document Management Service]
+    B --> E[Knowledge Search Service]
+    C --> F[Validation and Text Extraction]
+    F --> G[Document Chunking]
+    G --> H[Embedding Service]
+    E --> H
+    H <-->|HTTP| I[Ollama]
+    C <--> J[(PostgreSQL + pgvector)]
+    D <--> J
+    E <--> J
+```
+
+Each service has a separate responsibility, making the
+application easier to maintain, test and extend.
+
+## 3. Database Architecture
+
+**File:** `backend/app/models/document.py`
+
+Two SQLAlchemy models define how knowledge base information
+is stored in PostgreSQL.
 
 | Table | Responsibility |
 | --- | --- |
-| `documents` | Stores document metadata, content hashes and processing status. |
+| `documents` | Stores file metadata, content hashes and processing status. |
 | `document_chunks` | Stores extracted text passages and their embeddings. |
 
 ```mermaid
 erDiagram
     DOCUMENTS ||--o{ DOCUMENT_CHUNKS : contains
+
+    DOCUMENTS {
+        int id PK
+        string filename
+        string file_type
+        int size_bytes
+        string content_hash UK
+        string status
+        text error_message
+        datetime created_at
+    }
+
+    DOCUMENT_CHUNKS {
+        int id PK
+        int document_id FK
+        int chunk_index
+        int page_number
+        text content
+        vector embedding
+    }
 ```
 
-Each chunk belongs to a document through a foreign key.
-Cascade deletion automatically removes associated chunks
-when a document is deleted.
+Each document can contain multiple chunks, connected through
+a foreign key.
 
-SHA-256 content hashes prevent duplicate file uploads,
-even when identical files have different names.
+Cascade deletion automatically removes associated chunks
+and embeddings when a document is deleted.
+
+SHA-256 content hashes identify files with identical contents,
+even when their filenames differ.
 
 Optional PDF page numbers support future source citations.
 
-## 3. Vector Storage
+### Vector Storage
 
 The pgvector extension was enabled in both the application
 and automated testing databases.
 
-The Python pgvector package provides SQLAlchemy integration,
-allowing embeddings to be stored using `VECTOR(1024)`.
+The Python pgvector package provides SQLAlchemy integration
+through the `VECTOR(1024)` column type.
 
-The selected embedding model is `qwen3-embedding:0.6b`,
-which produces 1024-dimensional embeddings.
+An embedding is a numerical representation of text that
+allows its semantic similarity to other text to be measured.
 
-## 4. Database Verification
+Alembic migrations successfully created both tables and
+their associated constraints.
 
-- pgvector enabled in both databases.
-- Alembic migration successfully applied.
-- Document and document chunk tables created.
-- `vector(1024)` column verified.
-- All 41 existing backend tests passed.
+## 4. Document Validation and Text Extraction
 
-**Status:** Passed.
+**File:** `backend/app/services/document_processing.py`
 
-## 5. Document Validation and Text Extraction
+Before generating embeddings, uploaded documents must be
+validated and converted into readable text.
 
-The document processing service
-(`backend/app/services/document_processing.py`) prepares
-uploaded files for embedding generation.
+| Setting | Requirement |
+| --- | --- |
+| Supported formats | PDF, TXT, Markdown |
+| Maximum file size | 10 MiB |
+| Text encoding | UTF-8 |
+| Duplicate detection | SHA-256 content hash |
+| PDF extraction | pypdf |
 
-### File Validation
+TXT and Markdown files are decoded directly into strings.
+PDF text is extracted using pypdf, preserving original
+page numbers.
 
-- Supports PDF, TXT and Markdown files.
-- Enforces a 10 MiB file size limit.
-- Rejects empty files and unsupported formats.
-- Generates SHA-256 content hashes for duplicate detection.
+Empty files, unsupported formats and unreadable text are
+rejected. Encrypted and image-only scanned PDFs are not supported.
 
-### Text Extraction
+The original uploaded files are not retained permanently.
+Only document metadata, extracted passages and embeddings
+are stored in PostgreSQL.
 
-TXT and Markdown files are decoded using UTF-8.
-PDF documents are processed using pypdf, preserving their
-original page numbers for future citations.
+## 5. Document Chunking
 
-Scanned and encrypted PDFs are not supported.
+**File:** `backend/app/services/chunking.py`
 
-Files are processed in memory without storing separate copies
-of the original uploaded documents.
-
-### API Schemas
-
-Document and document chunk Pydantic schemas define the
-information returned through the API.
-
-Vector embeddings are excluded from responses because they
-are not needed when displaying documents to employees.
-
-### Verification
-
-16 document processing unit tests passed, bringing the
-total backend test count to 57.
-
-**Status:** Passed.
-
-## 6. Document Chunking
-
-The chunking service (`backend/app/services/chunking.py`)
-divides extracted text into smaller, overlapping passages.
+Chunking divides long documents into smaller passages so
+individual sections can be retrieved independently.
 
 | Setting | Value |
 | --- | --- |
 | Chunk size | 150 words |
 | Overlap | 30 words (20%) |
-| Chunk indexing | Sequential, starting at zero |
+| Indexing | Sequential, starting at zero |
 
-Overlapping passages help preserve context that might otherwise
-be lost when text is divided.
+```mermaid
+flowchart TD
+    A["Document: words 1–300"]
+    A --> B["Chunk 0: words 1–150"]
+    A --> C["Chunk 1: words 121–270"]
+    A --> D["Chunk 2: words 241–300"]
+```
 
-PDF page numbers are preserved for future citations, and chunks
-do not span multiple PDF pages.
+Overlapping chunks preserve context that might otherwise
+be lost at chunk boundaries.
+
+PDF pages are processed independently to preserve accurate
+page references.
 
 Word-based chunking was selected for its simplicity.
 Chunk size and overlap will be evaluated during RAG testing.
 
-### Verification
+## 6. Local Embedding Service
 
-10 chunking unit tests passed, bringing the total backend
-test count to 67.
+**File:** `backend/app/services/embeddings.py`
 
-**Status:** Passed.
-
-## 7. Local Embedding Service
-
-The embedding service (`backend/app/services/embeddings.py`)
-communicates with Ollama using HTTP requests through httpx.
+The embedding service communicates with Ollama through
+HTTP requests using httpx.
 
 | Setting | Value |
 | --- | --- |
-| Model | qwen3-embedding:0.6b |
-| Endpoint | Local Ollama `/api/embed` |
-| Dimensions | 1024 |
+| Provider | Ollama |
+| Model | `qwen3-embedding:0.6b` |
+| Endpoint | `http://127.0.0.1:11434/api/embed` |
+| Embedding dimensions | 1024 |
 | Batch size | 16 passages |
 | Request timeout | 60 seconds |
 
-Batching allows multiple text passages to be embedded within
-a single request.
+Batching allows multiple passages to be embedded within
+one request.
 
 The service validates embedding counts, dimensions and
-numerical values before returning results. Connection failures
-and invalid responses are handled through custom exceptions.
+numerical values before returning results. Connection
+failures and invalid responses are handled through
+custom exceptions.
 
-### Verification
+Input truncation is disabled to prevent incomplete text
+from being embedded silently.
 
-- 13 embedding unit tests passed.
-- Real embedding generation successfully verified.
-- Returned embeddings contained 1024 dimensions each.
-- Ollama confirmed 100% GPU model allocation.
-- All 80 backend tests passed.
+Real embedding generation was successfully verified on
+the AMD Radeon RX 9070 XT with 100% GPU model allocation.
 
-**Status:** Passed.
+## 7. Document Ingestion Pipeline
 
-## 8. Document Ingestion Pipeline
+**File:** `backend/app/services/document_ingestion.py`
 
-The ingestion service
-(`backend/app/services/document_ingestion.py`) connects the
-individual document processing services into a complete workflow.
+The ingestion service coordinates the individual document
+processing services into one complete workflow.
 
-1. Validate the uploaded file.
-2. Check its SHA-256 hash for duplicates.
-3. Create a document record with Processing status.
-4. Extract and chunk the document text.
-5. Generate embeddings through Ollama.
-6. Store chunks and embeddings in PostgreSQL.
-7. Update the document status to Ready.
+```mermaid
+flowchart TD
+    A[Upload Document] --> B[Validate File and Generate Hash]
+    B --> C{Duplicate Content?}
+    C -->|Yes| D[Reject Upload]
+    C -->|No| E[Create Document Record]
+    E --> F[Extract Text]
+    F --> G[Generate Chunks]
+    G --> H[Generate Embeddings]
+    H --> I[Store Chunks and Embeddings]
+    I --> J[Ready]
+    F -->|Extraction Failure| K[Failed]
+    H -->|Embedding Failure| K
+```
 
-Text extraction or embedding failures result in Failed status,
-with an accompanying error message.
+### Document Status
 
-Document chunks and Ready status are committed together to
-prevent partially processed documents from becoming searchable.
+| Status | Meaning |
+| --- | --- |
+| Processing | Document ingestion is in progress. |
+| Ready | Chunks and embeddings have been successfully stored. |
+| Failed | Document extraction or embedding generation failed. |
 
-Shared PostgreSQL test fixtures were moved into `conftest.py`
-for reuse across ticket and knowledge base integration tests.
+Document metadata is committed before processing.
+Chunks and Ready status are then committed together in
+a separate transaction.
 
-### Verification
+This prevents partially processed documents from becoming
+searchable.
 
-- Successful document and vector storage.
-- Duplicate file detection.
-- Failed document processing.
-- Successful transaction rollback.
-- All 86 backend tests passed.
-- All three test database tables contained zero records.
+The database also enforces a unique content hash constraint
+to prevent duplicate file records.
 
-**Status:** Passed.
+## 8. Semantic Similarity Search
 
-## 9. Semantic Similarity Search
+**File:** `backend/app/services/knowledge_search.py`
 
-The knowledge search service
-(`backend/app/services/knowledge_search.py`) retrieves relevant
-document passages based on their meaning.
+Semantic search retrieves passages based on their meaning
+rather than exact keyword matches.
 
-1. Generate an embedding for the employee's question.
-2. Compare it with stored embeddings using cosine distance.
-3. Convert distance into similarity.
-4. Return the highest-ranking passages with source information.
+```mermaid
+flowchart TD
+    A[Employee Question] --> B[Generate Query Embedding]
+    B --> C[Compare with Stored Embeddings]
+    D[(PostgreSQL + pgvector)] --> C
+    C --> E[Rank by Cosine Similarity]
+    E --> F[Relevant Passages and Sources]
+```
 
-Only documents with Ready status are searchable.
+Cosine similarity is calculated from cosine distance:
 
-The service supports configurable result limits and an optional
-minimum similarity threshold.
+$$
+\text{similarity} = 1 - \text{cosine distance}
+$$
+
+Higher similarity indicates that vectors are more closely
+aligned, but does not guarantee that a passage contains
+the correct answer.
+
+| Setting | Value |
+| --- | --- |
+| Similarity metric | Cosine similarity |
+| Default result limit | 5 passages |
+| Maximum result limit | 20 passages |
+| Searchable documents | Ready only |
+| Minimum similarity | Optional, no default threshold |
+| Search strategy | Exact vector search |
 
 Retrieval instructions are included when embedding questions
-to guide the Qwen3 embedding model toward relevant retail policies.
+to guide Qwen3 toward relevant company policies.
 
-### Verification
+Document embeddings and query embeddings use the same model
+to ensure compatibility.
 
-10 integration tests verified similarity ranking, result limits,
-threshold filtering and document status filtering using PostgreSQL.
+Retrieved results include text, document filenames, chunk
+indexes, optional page numbers and similarity scores.
 
-All 96 backend tests passed.
+## 9. Knowledge Base REST API
 
-Real-world retrieval quality will be evaluated during Phase 4.
+The document management service
+(`backend/app/services/documents.py`) handles document
+retrieval, pagination and deletion.
 
-**Status:** Passed.
-
-## 10. Knowledge Base REST API
-
-The document management service (`app/services/documents.py`)
-handles document retrieval, pagination and deletion.
-
-The API router (`app/api/documents.py`) exposes the knowledge
-base functionality through REST endpoints.
+The API router (`backend/app/api/documents.py`) exposes
+the knowledge base functionality through FastAPI.
 
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
@@ -231,73 +283,194 @@ base functionality through REST endpoints.
 | GET | `/api/documents/{id}/chunks` | Preview extracted passages. |
 | DELETE | `/api/documents/{id}` | Delete a document and its chunks. |
 
-File uploads use multipart/form-data instead of JSON.
+File uploads use `multipart/form-data` instead of JSON.
 The python-multipart package enables FastAPI to process
 these requests.
 
-Fictional Northstar Retail policies are stored in
-`sample_data/knowledge_base/` for reproducible demonstrations
-and testing.
+### API Schemas
 
-### Verification
+**File:** `backend/app/schemas/document.py`
 
-- Successful document uploads through Swagger UI.
-- Real embedding generation through Ollama.
-- Document and vector persistence in PostgreSQL.
-- Semantic retrieval, duplicate detection and document previews.
-- All 96 existing backend tests passed.
+| Schema | Purpose |
+| --- | --- |
+| `DocumentRead` | Document metadata and processing status. |
+| `DocumentChunkRead` | Extracted passages and source information. |
+| `KnowledgeSearchResult` | Retrieved passages and similarity scores. |
 
-**Status:** Passed.
+Embeddings are excluded from API responses because the
+frontend only requires human-readable information.
 
-## 11. Knowledge Base API Integration Testing
+### HTTP Status Codes
 
-18 automated API integration tests were implemented to verify:
+| Code | Meaning |
+| --- | --- |
+| 200 | Successful retrieval. |
+| 201 | Document record created. |
+| 204 | Document successfully deleted. |
+| 400 | Invalid document. |
+| 404 | Document not found. |
+| 409 | Duplicate document. |
+| 413 | File exceeds the size limit. |
+| 422 | Invalid request parameters. |
+| 503 | Embedding service unavailable or unable to complete the request. |
 
-- Document upload, retrieval and pagination.
-- Document previews and semantic search.
-- Duplicate detection and upload validation.
-- Failed document processing.
-- Ollama connection failure handling.
-- Document deletion and cascading chunk removal.
+A document may return HTTP 201 with Failed status if its
+record was created but extraction or embedding generation
+was unsuccessful.
 
-Tests use real PostgreSQL operations with mocked embeddings
-for deterministic results.
+## 10. Knowledge Base Frontend
 
-The shared API client fixture was moved into `conftest.py`
-for reuse across ticket and document tests.
+The React frontend provides navigation between the Tickets
+and Knowledge Base screens.
 
-### Verification
+### Component Architecture
 
-- All 114 backend tests passed with zero warnings.
-- All three test database tables contained zero records
-  after execution, confirming test isolation.
+| File | Responsibility |
+| --- | --- |
+| `App.tsx` | Application navigation. |
+| `pages/KnowledgeBasePage.tsx` | Coordinates document data and user interactions. |
+| `components/documents/DocumentUploadForm.tsx` | Handles file selection and uploads. |
+| `components/documents/DocumentPreview.tsx` | Displays extracted document passages. |
+| `components/documents/KnowledgeSearch.tsx` | Displays semantic search results. |
+| `api/documents.ts` | Communicates with FastAPI. |
+| `types/document.ts` | Defines TypeScript types corresponding to backend schemas. |
 
-**Status:** Passed.
+```mermaid
+flowchart TD
+    A[App.tsx] --> B[KnowledgeBasePage.tsx]
+    B --> C[DocumentUploadForm.tsx]
+    B --> D[DocumentPreview.tsx]
+    B --> E[KnowledgeSearch.tsx]
+    B --> F[api/documents.ts]
+    C --> F
+    D --> F
+    E --> F
+    F <-->|HTTP and JSON| G[FastAPI]
+    G <--> H[(PostgreSQL + pgvector)]
+    G <--> I[Ollama]
+```
 
-## 12. Knowledge Base Frontend
+React state manages displayed data and user interactions.
+Props allow parent and child components to communicate.
 
-A dedicated React Knowledge Base screen was introduced with
-navigation between Tickets and Knowledge Base.
+The document API module separates HTTP requests from
+interface components.
 
-The document API module communicates with FastAPI using fetch().
-File uploads use FormData to construct multipart requests.
+File uploads use `FormData` to construct multipart requests.
 
-The interface supports:
+### Implemented Features
 
-- PDF, TXT and Markdown uploads.
+- Document uploads with processing feedback.
 - Document listing and pagination.
-- Processing status and error messages.
-- Duplicate upload error handling.
-- Disabled submission controls during processing.
+- Processing status badges and error messages.
+- Duplicate upload prevention.
+- Extracted passage previews.
+- Semantic search with source information and similarity scores.
+- Document deletion with user confirmation.
+- Automatic refresh after successful uploads and deletions.
 
-### Verification
+Document listing and previews display 10 records per page.
+An additional record is requested to determine whether
+another page exists.
 
-A fictional Markdown price discrepancy policy was successfully
-uploaded through React and processed through Ollama.
+Search results are cleared when the knowledge base changes
+through uploads or deletions in the interface.
 
-Two chunks were generated, each containing a 1024-dimensional
-embedding stored in PostgreSQL.
+## 11. Sample Knowledge Base
 
-The frontend build and ESLint checks passed.
+Fictional Northstar Retail policies are stored in:
 
-**Status:** Passed.
+`sample_data/knowledge_base/`
+
+The initial dataset includes return policies, password
+reset procedures, barcode scanner troubleshooting and
+price discrepancy procedures.
+
+These documents provide reproducible examples for development,
+demonstrations and future AI evaluation without using
+confidential corporate information.
+
+## 12. Testing and Verification
+
+Unit tests verify individual processing functions, while
+integration tests verify API and PostgreSQL operations.
+
+Ollama responses are mocked during automated tests to
+provide predictable results without requiring GPU inference.
+
+Shared fixtures in `conftest.py` provide isolated PostgreSQL
+sessions and FastAPI test clients.
+
+### Backend Test Results
+
+```powershell
+python -m pytest -v
+```
+
+| Test Suite | Passed |
+| --- | ---: |
+| Phase 1 and Phase 2 | 41 |
+| Document validation and extraction | 16 |
+| Document chunking | 10 |
+| Embedding service | 13 |
+| Document ingestion | 6 |
+| Semantic similarity search | 10 |
+| Knowledge Base API integration | 18 |
+| **Total** | **114** |
+
+All 114 tests passed with zero warnings.
+
+The test database contained zero tickets, documents and
+document chunks after execution, confirming test isolation.
+
+### Manual Verification
+
+- Local embedding generation with 100% GPU model allocation.
+- Document uploads through Swagger UI and React.
+- Duplicate detection and invalid file rejection.
+- A Markdown policy generating two stored chunks with
+  1024-dimensional embeddings.
+- Passage previews and semantic search.
+- Document deletion and cascading chunk removal.
+- Existing ticket management functionality.
+
+### Frontend Verification
+
+```powershell
+npm run build
+npm run lint
+```
+
+Both checks passed.
+
+## 13. Limitations and Design Decisions
+
+- Processing is synchronous to avoid introducing background
+  workers and task queues.
+- Unexpected application interruptions may leave documents
+  marked as Processing. They can be deleted and re-uploaded.
+- Word-based chunking does not directly measure model token
+  counts or preserve every sentence boundary.
+- PDF extraction does not support OCR or encrypted files.
+- Exact vector search is used without specialized vector indexes.
+- Retrieval thresholds have not yet been optimized.
+- Automated tests verify retrieval logic, not real-world
+  semantic accuracy.
+
+Retrieval quality, similarity thresholds and AI-generated
+answers will be evaluated during Phase 4.
+
+## 14. Conclusion
+
+Phase 3 establishes a functional knowledge base with document
+ingestion, local embedding generation, persistent vector
+storage and semantic retrieval.
+
+Employees can manage and search documents directly through
+the React interface.
+
+The retrieved passages will be provided to the language
+model during Phase 4 to generate document-grounded answers
+with source citations.
+
+**Status: Complete.**

@@ -1,20 +1,57 @@
 /**
  * Reusable form for creating and updating support tickets.
  *
- * - Displays existing ticket information when editing.
- * - Validates employee input.
- * - Submits POST or PATCH requests.
- * - Prevents repeated submissions while processing.
+ * Responsibilities:
+ * - Initialize empty fields for new tickets.
+ * - Populate existing ticket information when editing.
+ * - Manage temporary form values, validation and submission state.
+ * - Submit POST requests to create tickets.
+ * - Submit PATCH requests containing only modified fields.
+ * - Notify TicketsPage after successful submissions.
+ * - Handle API errors and prevent repeated submissions.
+ *
+ * TicketsPage.tsx renders this component when an employee clicks
+ * New ticket or selects View / Edit from TicketTable.
+ *
+ * The parent determines the form mode by supplying an optional
+ * ticket object. TicketForm manages its own input state and
+ * communicates with FastAPI through api/tickets.ts.
+ *
+ * Application flow:
+ *
+ * TicketsPage
+ *     → TicketForm
+ *     → Employee enters or modifies ticket details
+ *     → Input validation
+ *     → api/tickets.ts (createTicket or updateTicket)
+ *     → FastAPI validates the request using Pydantic
+ *     → SQLAlchemy / Psycopg
+ *     → PostgreSQL
+ *     → API response
+ *     → onSaved callback
+ *     → TicketsPage refreshes ticket records
+ *     → TicketTable displays updated information
+ *
+ * Using one reusable form avoids duplicating input controls,
+ * validation logic and submission handling across two components.
  */
 
+
+// Import useState to manage form values, submission state and errors.
 import { useState } from "react"
+
+// Import the TypeScript type describing a React form submission event.
 import type { FormEvent } from "react"
 
+// Import API functions for creating and updating tickets.
+// These functions handle POST and PATCH requests to FastAPI.
 import {
   createTicket,
   updateTicket,
 } from "../../api/tickets"
 
+// Import shared TypeScript types corresponding to the backend's
+// ticket schemas and permitted enum values.
 import type {
   Ticket,
   TicketCreate,
@@ -25,41 +62,65 @@ import type {
 } from "../../types/ticket"
 
 
+/**
+ * Define the props received from TicketsPage.
+ *
+ * The parent determines whether the form creates a new ticket
+ * or edits an existing one.
+ */
 interface TicketFormProps {
 
-  // Optional ticket object.
-  // If provided, the form edits that ticket.
-  // Otherwise, the form creates a new ticket.
+  // The ? makes this property optional.
+  //
+  // If a Ticket object is provided, the form edits that ticket.
+  // If omitted or undefined, the form creates a new ticket.
   ticket?: Ticket
 
+  // Callback notifying TicketsPage that a ticket was saved.
   onSaved: () => void
+
+  // Callback requesting that TicketsPage closes the form.
   onCancel: () => void
 }
 
 
-// Extend TicketCreate with a status field because existing
-// tickets can have their status changed during editing.
+// Extend the TicketCreate interface with a status field.
+//
+// The form needs status when editing existing tickets,
+// even though newly created tickets receive their status
+// automatically from the backend.
 interface TicketFormValues extends TicketCreate {
   status: TicketStatus
 }
 
 
+// Shared Tailwind CSS classes used by all form controls.
+// This provides consistent styling without repeating the classes.
 const inputStyles =
   "w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
 
 
+// Export the component so TicketsPage can render it.
+// Object destructuring extracts the individual props.
 export default function TicketForm({
   ticket,
   onSaved,
   onCancel,
 }: TicketFormProps) {
 
-  // Initialize fields using existing ticket values when available.
+  // Store a local working copy of the ticket's editable fields.
   //
-  // ?. is optional chaining. It safely accesses a property
-  // even when ticket is undefined.
+  // Optional chaining (?.) safely accesses ticket properties
+  // when the ticket object may be undefined.
   //
-  // ?? provides a fallback when the value is null or undefined.
+  // Nullish coalescing (??) supplies a fallback value when
+  // the existing value is null or undefined.
+  //
+  // Creation mode uses the default values.
+  // Editing mode initializes fields from the selected ticket.
+  //
+  // Changes to form state do not modify the original ticket
+  // object or its database record until submission.
   const [form, setForm] = useState<TicketFormValues>({
     title: ticket?.title ?? "",
     description: ticket?.description ?? "",
@@ -68,24 +129,43 @@ export default function TicketForm({
     status: ticket?.status ?? "Open",
   })
 
+  // Track whether a creation or update request is processing.
   const [submitting, setSubmitting] = useState(false)
+
+  // Store a validation or API error message.
+  // null indicates that no error currently exists.
   const [error, setError] = useState<string | null>(null)
 
 
+  /**
+   * Validate the form and submit the appropriate API request.
+   *
+   * Creates a new ticket if no existing ticket is supplied.
+   * Otherwise, sends only the modified fields to update it.
+   */
   async function handleSubmit(
     event: FormEvent<HTMLFormElement>,
   ) {
 
+    // Prevent the browser's default form submission behaviour,
+    // which could reload or navigate away from the application.
     event.preventDefault()
 
+    // Prevent additional submissions while a request is processing.
     if (submitting) {
       return
     }
 
+    // Clear any error from a previous submission attempt.
     setError(null)
 
-    // Build a cleaned payload containing only fields permitted
-    // by the backend TicketCreate schema.
+    // Construct a cleaned payload containing only the fields
+    // permitted by the backend TicketCreate schema.
+    //
+    // trim() removes surrounding whitespace from text fields.
+    //
+    // Status, source, ID and timestamps are intentionally excluded
+    // because the backend controls those values during creation.
     const payload: TicketCreate = {
       title: form.title.trim(),
       description: form.description.trim(),
@@ -93,22 +173,37 @@ export default function TicketForm({
       priority: form.priority,
     }
 
+    // Reject empty or whitespace-only titles and descriptions.
+    // || means that either condition can trigger the error.
+    //
+    // Backend Pydantic validation is still required because
+    // frontend validation can be bypassed.
     if (!payload.title || !payload.description) {
       setError("Title and description are required.")
       return
     }
 
+    // Activate the submission state, which disables form controls
+    // and displays processing feedback.
     setSubmitting(true)
 
     try {
 
+      // The presence of an existing ticket determines
+      // whether this is an editing or creation operation.
       if (ticket) {
 
         // Editing mode:
-        // Compare current form values against the original ticket.
-        // Include only fields that have actually changed.
+        //
+        // Start with an empty TicketUpdate object.
+        // Its properties are optional because PATCH requests
+        // only need to contain fields being modified.
+        //
+        // Compare current form values against the original
+        // ticket and include only fields that have changed.
         const changes: TicketUpdate = {}
 
+        // !== performs a strict inequality comparison.
         if (payload.title !== ticket.title) {
           changes.title = payload.title
         }
@@ -125,34 +220,57 @@ export default function TicketForm({
           changes.priority = payload.priority
         }
 
+        // Status is taken directly from the form because
+        // the TicketCreate payload does not contain this field.
         if (form.status !== ticket.status) {
           changes.status = form.status
         }
 
-        // Object.keys() returns an array containing
-        // the names of an object's properties.
+        // Object.keys() returns an array of the object's property names.
         //
-        // An empty array means nothing was changed.
+        // If its length is zero, no ticket fields have changed.
+        // Avoid sending an empty PATCH request, which would also
+        // be rejected by the backend's TicketUpdate validator.
         if (Object.keys(changes).length === 0) {
           setError("No changes to save.")
           return
         }
 
+        // Send a PATCH request through api/tickets.ts.
+        //
+        // ticket.id identifies the existing database record.
+        // changes contains only the fields that need updating.
+        //
+        // await waits for the backend response without blocking
+        // the browser's interface.
         await updateTicket(ticket.id, changes)
 
       } else {
 
         // Creation mode:
-        // The backend automatically assigns status and source.
+        //
+        // Send a POST request containing the cleaned ticket payload.
+        // The backend assigns the ID, Open status, Manual source
+        // and creation/update timestamps.
         await createTicket(payload)
 
       }
 
-      // Notify the parent after a successful API request.
+      // Notify TicketsPage after the API request succeeds.
+      //
+      // The parent closes this form and retrieves fresh ticket
+      // records, allowing TicketTable to display current data.
       onSaved()
 
     } catch (err) {
 
+      // Handle errors from the API or failed network requests.
+      //
+      // instanceof checks whether the caught value is an Error.
+      // Use its message when available, otherwise use a fallback.
+      //
+      // The form remains open so the employee can correct
+      // or retry the submission.
       setError(
         err instanceof Error
           ? err.message
@@ -161,6 +279,11 @@ export default function TicketForm({
 
     } finally {
 
+      // Re-enable the form controls regardless of whether
+      // submission succeeded or failed.
+      //
+      // finally also executes if the editing branch returns early
+      // because no changes were detected.
       setSubmitting(false)
     }
   }
@@ -171,13 +294,22 @@ export default function TicketForm({
 
       <h3 className="text-lg font-semibold text-slate-900">
 
-        {/* Change the heading depending on the form mode. */}
+        {/* Use a ternary operator to select the form heading.
+
+            Editing mode includes the existing ticket's ID.
+            Creation mode displays a general heading. */}
         {ticket ? `Edit ticket #${ticket.id}` : "Create ticket"}
 
       </h3>
 
 
-      {/* Display read-only metadata for existing tickets. */}
+      {/* Display read-only metadata only when editing a ticket.
+
+          These values come from the original ticket object
+          supplied by TicketsPage.
+
+          They are displayed as ordinary text rather than inputs,
+          preventing modification through this form. */}
       {ticket && (
         <div className="mt-4 grid grid-cols-1 gap-3 rounded-lg bg-slate-50 p-4 text-sm text-slate-600 sm:grid-cols-3">
 
@@ -188,6 +320,9 @@ export default function TicketForm({
 
           <p>
             <span className="font-medium">Created: </span>
+
+            {/* Convert the backend's ISO timestamp into a readable
+                date and time based on the browser's locale. */}
             {new Date(ticket.created_at).toLocaleString()}
           </p>
 
@@ -200,8 +335,16 @@ export default function TicketForm({
       )}
 
 
+      {/* Execute handleSubmit when the employee submits the form. */}
       <form onSubmit={handleSubmit} className="mt-5">
 
+        {/* A fieldset groups related form controls.
+
+            Disabling the fieldset disables its contained inputs,
+            dropdowns and buttons during an API request.
+
+            This prevents ordinary repeated submissions and
+            changes to the form while it is being saved. */}
         <fieldset disabled={submitting} className="space-y-4">
 
           <label className="block">
@@ -212,11 +355,21 @@ export default function TicketForm({
 
             <input
               type="text"
+
+              // Browser-level validation requires a title
+              // and restricts its length to 150 characters.
               required
               maxLength={150}
               placeholder="Brief summary of the issue"
+
+              // Controlled input: form state determines
+              // the value displayed in the input.
               value={form.title}
 
+              // Create a new form object whenever the title changes.
+              //
+              // The spread operator (...) copies existing fields.
+              // Only the title property is replaced.
               onChange={(event) =>
                 setForm({
                   ...form,
@@ -236,13 +389,20 @@ export default function TicketForm({
               Description
             </span>
 
+            {/* A textarea supports longer, multiline text input. */}
             <textarea
               required
+
+              // Display approximately five rows of text by default.
               rows={5}
+
+              // Match the backend's description length constraint.
               maxLength={5000}
               placeholder="Describe the issue in detail..."
               value={form.description}
 
+              // Replace the description while preserving
+              // all other form values.
               onChange={(event) =>
                 setForm({
                   ...form,
@@ -256,6 +416,9 @@ export default function TicketForm({
           </label>
 
 
+          {/* Responsive grid for the ticket dropdown controls.
+              One column by default and three columns on
+              small screens and above. */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
 
             <label className="block">
@@ -267,6 +430,13 @@ export default function TicketForm({
               <select
                 value={form.category}
 
+                // The browser supplies dropdown values as strings.
+                //
+                // as TicketCategory is a TypeScript type assertion
+                // that treats the selected string as a permitted
+                // category value.
+                //
+                // The backend still performs actual validation.
                 onChange={(event) =>
                   setForm({
                     ...form,
@@ -276,6 +446,9 @@ export default function TicketForm({
 
                 className={inputStyles}
               >
+
+                {/* Options correspond to the permitted values
+                    defined by the backend TicketCategory enum. */}
                 <option value="Software">Software</option>
                 <option value="Hardware">Hardware</option>
                 <option value="Network">Network</option>
@@ -295,6 +468,8 @@ export default function TicketForm({
               <select
                 value={form.priority}
 
+                // Update only the selected priority.
+                // Preserve the other fields in the form object.
                 onChange={(event) =>
                   setForm({
                     ...form,
@@ -312,8 +487,13 @@ export default function TicketForm({
             </label>
 
 
-            {/* Status can only be selected when editing an existing ticket.
-                Newly created tickets automatically receive Open status. */}
+            {/* Conditionally render the status dropdown only
+                when editing an existing ticket.
+
+                Although form state contains a default status,
+                creation requests do not include this field.
+                Newly created tickets receive Open status
+                automatically from the backend. */}
             {ticket && (
               <label className="block">
 
@@ -324,6 +504,9 @@ export default function TicketForm({
                 <select
                   value={form.status}
 
+                  // Update the ticket's temporary workflow status.
+                  // The actual database status changes only after
+                  // a successful PATCH request.
                   onChange={(event) =>
                     setForm({
                       ...form,
@@ -345,6 +528,11 @@ export default function TicketForm({
           </div>
 
 
+          {/* Display validation or submission errors only
+              when an error message exists.
+
+              role="alert" helps assistive technologies announce
+              the error to the employee. */}
           {error && (
             <p
               role="alert"
@@ -357,11 +545,17 @@ export default function TicketForm({
 
           <div className="flex flex-wrap gap-3">
 
+            {/* A submit button triggers the form's onSubmit handler. */}
             <button
               type="submit"
               className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {/* Choose button text based on submission and form mode. */}
+
+              {/* A nested ternary operator selects the button text.
+
+                  Submitting: Saving...
+                  Editing: Save changes
+                  Creating: Create ticket */}
               {submitting
                 ? "Saving..."
                 : ticket
@@ -370,7 +564,15 @@ export default function TicketForm({
             </button>
 
             <button
+
+              // type="button" prevents this button from submitting the form.
               type="button"
+
+              // Notify TicketsPage to close the form by resetting
+              // activeForm to null.
+              //
+              // This unmounts TicketForm and discards its unsaved
+              // local state without modifying the database.
               onClick={onCancel}
               className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
             >

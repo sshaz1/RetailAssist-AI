@@ -2,15 +2,15 @@
 
 ## 1. Objective
 
-Implement a ticket management system that allows retail employees to
-create, retrieve, search, filter and update support tickets.
+Implement a full-stack ticket management system that allows
+retail employees to create, view, search, filter and update
+support tickets.
 
-This phase establishes the functionality that the AI assistant will
-later use to create tickets and retrieve their information.
+The ticket service will later be reused by the AI assistant
+to retrieve ticket information and create tickets following
+employee confirmation.
 
 ## 2. Architecture
-
-The application separates responsibilities into different layers.
 
 ```mermaid
 flowchart TD
@@ -24,27 +24,27 @@ flowchart TD
 | Layer | Responsibility |
 | --- | --- |
 | React | Displays tickets and handles user interactions. |
-| FastAPI | Receives HTTP requests and returns responses. |
-| Pydantic | Validates incoming data and defines response structures. |
+| FastAPI | Processes HTTP requests and returns responses. |
+| Pydantic | Validates inputs and defines API response structures. |
 | Ticket Service | Contains ticket management logic. |
 | SQLAlchemy | Translates Python database operations into SQL. |
 | psycopg | Communicates with PostgreSQL. |
-| PostgreSQL | Permanently stores ticket records. |
+| PostgreSQL | Stores ticket records. |
 | Alembic | Tracks and applies database structure changes. |
 
-Separating these responsibilities makes the application easier
+Separating responsibilities makes the application easier
 to maintain, test and extend.
 
 ## 3. Database Model
 
 **File:** `backend/app/models/ticket.py`
 
-A SQLAlchemy model defines how a ticket is represented in Python
-and how it is stored in PostgreSQL.
+A SQLAlchemy model defines how a ticket is represented in
+Python and stored in PostgreSQL.
 
-SQLAlchemy is an Object-Relational Mapper (ORM). It allows us to
-interact with database records using Python objects instead of
-manually writing SQL for every operation.
+SQLAlchemy is an Object-Relational Mapper (ORM), allowing
+database records to be managed using Python objects instead
+of manually writing SQL for every operation.
 
 ### Ticket Fields
 
@@ -56,9 +56,9 @@ manually writing SQL for every operation.
 | `category` | Type of issue. |
 | `priority` | Urgency of the issue. |
 | `status` | Current stage of the ticket. |
-| `source` | Whether the ticket was created manually or through AI. |
-| `created_at` | When the ticket was created. |
-| `updated_at` | When the ticket was last updated. |
+| `source` | Whether the ticket originated manually or through AI. |
+| `created_at` | Ticket creation timestamp. |
+| `updated_at` | Last modification timestamp. |
 
 ### Permitted Values
 
@@ -69,75 +69,72 @@ manually writing SQL for every operation.
 | Status | Open, In Progress, Resolved, Closed | Open |
 | Source | Manual, AI | Manual |
 
-PostgreSQL CHECK constraints prevent invalid category, priority,
-status and source values from being stored in the database.
+PostgreSQL CHECK constraints prevent invalid category,
+priority, status and source values from being stored.
 
 ## 4. Database Migrations
 
-Alembic manages changes to the database structure over time.
+Alembic manages database structure changes through
+version-controlled migration files.
 
-Instead of manually creating the tickets table, a migration was
-generated from the SQLAlchemy model and applied to PostgreSQL.
-
-### Migration Commands
+The tickets table was generated from the SQLAlchemy model
+and applied to PostgreSQL.
 
 ```powershell
 alembic revision --autogenerate -m "create tickets table"
 alembic upgrade head
 ```
 
-- `revision --autogenerate` compares the models with the current
-  database structure and generates a migration.
-- `upgrade head` applies all outstanding migrations.
+- `revision --autogenerate` generates a migration by comparing
+  the models with the current database structure.
+- `upgrade head` applies outstanding migrations.
 
-The migration was verified in PostgreSQL using:
+The existing migration is stored in `backend/migrations/versions/`.
+New installations only need to apply existing migrations
+rather than generate them again.
+
+The table and its constraints were verified in psql:
 
 ```sql
 \dt
 \d tickets
 ```
 
-The tickets table and its constraints were successfully created.
-
 ## 5. Pydantic Schemas
 
 **File:** `backend/app/schemas/ticket.py`
 
-Schemas define how ticket information is exchanged through the API.
-
-Unlike database models, which define how data is stored, schemas
-control what information users can provide and receive.
+Unlike database models, which define how data is stored,
+Pydantic schemas control what information can be exchanged
+through the API.
 
 | Schema | Purpose |
 | --- | --- |
-| `TicketCreate` | Validates the information required to create a ticket. |
-| `TicketUpdate` | Validates partial updates to an existing ticket. |
-| `TicketRead` | Defines the ticket information returned by the API. |
+| `TicketCreate` | Validates information required to create a ticket. |
+| `TicketUpdate` | Validates partial updates to existing tickets. |
+| `TicketRead` | Defines information returned by the API. |
 
 Validation includes:
 
-- Required fields.
-- Permitted category, priority and status values.
+- Required fields and permitted values.
 - Title and description length limits.
 - Removal of surrounding whitespace.
 - Rejection of unknown fields.
 - Rejection of empty updates and explicit null values.
 
-Users cannot directly assign ticket IDs, timestamps or the
-source of a manually created ticket.
+Ticket IDs, source and timestamps cannot be assigned
+directly through manual ticket creation or editing.
 
 ## 6. Ticket Service Layer
 
 **File:** `backend/app/services/ticket.py`
 
-The service layer contains the application's ticket management logic.
-
-It receives validated data from the API, interacts with the
-database through SQLAlchemy and returns the results.
+The service layer receives validated data, performs database
+operations through SQLAlchemy and returns the results.
 
 | Function | Purpose |
 | --- | --- |
-| `create_ticket()` | Create and store a new ticket. |
+| `create_ticket()` | Create and store a ticket. |
 | `get_ticket()` | Retrieve a ticket by its ID. |
 | `list_tickets()` | Retrieve tickets with optional search and filters. |
 | `update_ticket()` | Modify an existing ticket. |
@@ -147,35 +144,37 @@ database through SQLAlchemy and returns the results.
 | Operation | Purpose |
 | --- | --- |
 | `add()` | Register a new object with the database session. |
-| `flush()` | Send pending changes to the database without committing them. |
+| `flush()` | Send pending changes to PostgreSQL without committing. |
 | `refresh()` | Reload an object's values from the database. |
-| `commit()` | Permanently save the transaction. |
+| `commit()` | Permanently save a transaction. |
 | `rollback()` | Undo uncommitted changes when an operation fails. |
+
+A database session manages communication with PostgreSQL
+and groups related operations into transactions.
 
 ## 7. REST API Endpoints
 
 **File:** `backend/app/api/tickets.py`
 
-FastAPI endpoints allow the frontend to communicate with the
-ticket service using HTTP requests.
+FastAPI exposes the ticket service through REST endpoints.
 
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
 | POST | `/api/tickets` | Create a ticket. |
 | GET | `/api/tickets` | List tickets. |
-| GET | `/api/tickets/{id}` | Retrieve a specific ticket. |
+| GET | `/api/tickets/{id}` | Retrieve an individual ticket. |
 | PATCH | `/api/tickets/{id}` | Partially update a ticket. |
 
-### HTTP Response Codes
+### HTTP Status Codes
 
 | Code | Meaning |
 | --- | --- |
-| 200 | Request completed successfully. |
+| 200 | Successful retrieval or update. |
 | 201 | Ticket successfully created. |
 | 404 | Requested ticket was not found. |
-| 422 | Request data failed validation. |
+| 422 | Invalid request data or parameters. |
 
-All endpoints were manually verified using Swagger UI:
+Endpoints were manually verified through Swagger UI:
 
 `http://localhost:8000/docs`
 
@@ -195,187 +194,85 @@ Example:
 GET /api/tickets?category=Hardware&status=Open&limit=10
 ```
 
-Pagination limits how many records are returned at once, rather
-than retrieving every ticket in the database.
+Pagination limits the number of records returned rather
+than retrieving every ticket from the database.
 
-## 8. Design Decisions
+## 8. Ticket Management Frontend
 
-### Duplicate Tickets
-
-Tickets with identical titles and descriptions are permitted.
-
-Multiple employees or devices may experience the same issue,
-so identical ticket details do not necessarily represent the
-same incident.
-
-Each ticket receives its own unique ID.
-
-Accidental repeated submissions can later be reduced through
-frontend submission controls without preventing legitimate tickets.
-
-### Ticket Deletion
-
-Permanent ticket deletion is not exposed through the API.
-
-Tickets can instead be marked as Closed, preserving their
-information for future reference.
-
-### Partial Updates
-
-The PATCH method allows individual fields to be updated without
-requiring the entire ticket to be submitted again.
-
-For example:
-
-```json
-{
-    "status": "In Progress"
-}
-```
-
-All other ticket fields remain unchanged.
-
-## 9. Automated Testing
-
-Three levels of backend testing have been implemented.
-
-### Schema Tests
-
-Verify that Pydantic accepts valid inputs and rejects invalid
-or incomplete ticket data.
-
-### Service Unit Tests
-
-Verify individual ticket management functions using mocked
-database operations.
-
-Mocking replaces a real dependency with a controlled substitute,
-allowing individual functions to be tested independently.
-
-### API Integration Tests
-
-Verify that FastAPI, Pydantic, SQLAlchemy and PostgreSQL
-work together correctly using a real database.
-
-A separate test database was created:
-
-- Database: `retailassist_test`
-- User: `retailassist_test_app`
-- Credentials: `backend/.env.test` (ignored by Git)
-
-Alembic automatically applies migrations to the test database,
-ensuring its structure matches the application database.
-
-FastAPI dependency overrides redirect requests to the test
-database instead of the application database.
-
-Each test runs inside a database transaction. SQLAlchemy
-savepoints allow application code to perform commits while
-still allowing the test fixture to roll back all test changes.
-
-### Test Results
-
-```powershell
-python -m pytest -v
-```
-
-| Test Suite | Passed |
-| --- | ---: |
-| Health endpoints | 3 |
-| Ticket schemas | 18 |
-| Ticket services | 8 |
-| Ticket API integration | 12 |
-| **Total** | **41** |
-
-The test database contained zero tickets after execution,
-confirming successful transaction rollback and test isolation.
-
-**Status:** Passed.
-
-## 10. Frontend Implementation
-
-The frontend uses React, TypeScript and Tailwind CSS to provide
-an interactive ticket management interface.
+The frontend uses React, TypeScript and Tailwind CSS to
+provide an interactive ticket management interface.
 
 ### Component Architecture
 
 | File | Responsibility |
 | --- | --- |
-| `App.tsx` | Root application component. |
-| `pages/TicketsPage.tsx` | Manages ticket data, state and user interactions. |
+| `App.tsx` | Root application component and navigation. |
+| `pages/TicketsPage.tsx` | Coordinates ticket data, state and user interactions. |
 | `components/tickets/TicketFilters.tsx` | Provides search and filtering controls. |
-| `components/tickets/TicketTable.tsx` | Displays tickets and their priority and status badges. |
-| `components/tickets/TicketForm.tsx` | Reusable form for creating and editing tickets. |
+| `components/tickets/TicketTable.tsx` | Displays tickets and priority and status badges. |
+| `components/tickets/TicketForm.tsx` | Reusable ticket creation and editing form. |
 | `api/tickets.ts` | Handles HTTP communication with FastAPI. |
 | `types/ticket.ts` | Defines TypeScript types corresponding to backend schemas. |
 
-### Component Relationships
-
 ```mermaid
 flowchart TD
-    A[App] --> B[TicketsPage]
-    B --> C[TicketFilters]
-    B --> D[TicketTable]
-    B --> E[TicketForm]
-    B --> F[Ticket API Module]
+    A[App.tsx] --> B[TicketsPage.tsx]
+    B --> C[TicketFilters.tsx]
+    B --> D[TicketTable.tsx]
+    B --> E[TicketForm.tsx]
+    B --> F[api/tickets.ts]
     E --> F
-    F <--> G[FastAPI]
+    F <-->|HTTP and JSON| G[FastAPI]
     G <--> H[(PostgreSQL)]
 ```
 
-React components separate the interface into reusable pieces.
+React components divide the interface into reusable pieces.
 
-State stores information that changes while the application runs.
-Props allow parent components to pass data and functions to
-child components.
+State stores information that changes while the application
+runs. Props allow parent components to pass data and
+callback functions to child components.
 
 ### API Communication
 
-The native JavaScript `fetch()` function communicates with FastAPI
-using HTTP requests and JSON responses.
+The browser's native `fetch()` function sends HTTP requests
+and receives JSON responses.
 
 During development, the Vite proxy forwards `/api` requests
-to the backend running on port 8000.
+to the FastAPI server on port 8000.
 
-### Search, Filtering and Pagination
+### Search and Pagination
 
-Search and filtering are performed by the backend rather than
-downloading every ticket and filtering them in the browser.
+Search and filtering are performed by the backend instead
+of downloading every ticket and filtering them in the browser.
 
-Pagination displays 10 tickets per page. The frontend requests
-11 records to determine whether another page exists.
+The frontend requests 11 records but displays only 10.
+The additional record determines whether another page exists.
 
-Draft filters are stored separately from applied filters to
-avoid sending unnecessary requests while users enter values.
+Draft filters are stored separately from applied filters,
+preventing unnecessary requests while employees enter values.
 
 ### Ticket Creation and Editing
 
-A single reusable `TicketForm` component supports both operations:
+A single reusable `TicketForm` component supports both
+creation and editing.
 
-- Creation sends a POST request.
-- Editing sends a PATCH request containing only modified fields.
-- Submission controls are disabled while requests are processing.
-- Invalid input and API errors are handled.
-- Successful submissions refresh the ticket list.
-- Ticket IDs, source and timestamps remain read-only.
+| Behaviour | Creation | Editing |
+| --- | --- | --- |
+| HTTP method | POST | PATCH |
+| Initial values | Default values | Existing ticket data |
+| Status | Open by default | Editable |
+| Metadata | Assigned by backend | Read-only |
 
-Using one form avoids duplicating interface and validation logic.
+Submission controls are disabled while API requests are
+processing to reduce accidental repeated submissions.
 
-### Frontend Verification
+Successful operations refresh the ticket list.
+Invalid inputs and API failures display error messages.
 
-```powershell
-npm run build
-npm run lint
-```
+## 9. Ticket Creation Workflow
 
-The build checks TypeScript compilation and generates the
-production frontend assets. ESLint checks for code quality
-issues and problematic coding patterns.
-
-## 11. Example: Ticket Creation Workflow
-
-The complete ticket creation process demonstrates how the
-different application layers work together.
+The following sequence demonstrates how the frontend,
+backend and database work together.
 
 ```mermaid
 sequenceDiagram
@@ -394,36 +291,141 @@ sequenceDiagram
     F->>S: Create ticket
     S->>O: Create ORM object
     O->>D: Execute SQL INSERT through psycopg
-    D-->>O: Stored ticket
+    D-->>O: Return stored ticket information
+    O->>D: Commit transaction
     O-->>S: Ticket object
     S-->>F: Created ticket
     F-->>R: HTTP 201 and ticket JSON
+    R->>F: GET /api/tickets
+    F-->>R: Updated ticket list
     R-->>U: Display created ticket
 ```
 
-The backend ticket creation workflow has been implemented and
-verified. The React creation interface will be added during
-the remaining frontend development.
+The same architecture handles ticket updates, retrieval,
+search and filtering.
 
-## 12. Final Verification
+## 10. Testing and Verification
 
-- [x] Ticket database model and migrations.
-- [x] Pydantic schemas and validation.
-- [x] Ticket service layer.
-- [x] REST API endpoints.
-- [x] Automated backend tests (41 passed).
-- [x] Frontend API integration.
-- [x] Ticket search, filtering and pagination.
-- [x] Ticket creation and editing.
-- [x] PostgreSQL data persistence.
-- [x] Successful frontend build.
+Three levels of backend testing were implemented.
 
-## 13. Conclusion
+| Test Type | Purpose |
+| --- | --- |
+| Schema tests | Verify input validation. |
+| Service unit tests | Verify individual functions using mocked database operations. |
+| API integration tests | Verify the API and service layer using real PostgreSQL operations. |
+
+Mocking replaces a real dependency with a controlled
+substitute, allowing individual functions to be tested independently.
+
+### Test Database
+
+| Setting | Value |
+| --- | --- |
+| Database | `retailassist_test` |
+| Database user | `retailassist_test_app` |
+| Credentials | `backend/.env.test` |
+
+Test credentials are excluded from Git.
+
+Alembic automatically applies existing migrations to the
+test database. FastAPI dependency overrides redirect
+requests away from the application database.
+
+Each integration test runs inside an isolated transaction.
+SQLAlchemy savepoints allow application code to commit
+changes while the test fixture retains the ability to
+roll back those changes afterward.
+
+### Backend Test Results
+
+```powershell
+python -m pytest -v
+```
+
+| Test Suite | Passed |
+| --- | ---: |
+| Health endpoints | 3 |
+| Ticket schemas | 18 |
+| Ticket service unit tests | 8 |
+| Ticket API integration tests | 12 |
+| **Total at Phase 2 completion** | **41** |
+
+The test database contained zero tickets after execution,
+confirming successful transaction rollback and test isolation.
+
+The database and API client fixtures were later moved into
+`conftest.py` during Phase 3 for reuse across integration tests.
+
+### Frontend Verification
+
+```powershell
+npm run build
+npm run lint
+```
+
+The build and ESLint checks passed.
+
+Manual verification confirmed:
+
+- Ticket creation, viewing and editing.
+- PostgreSQL data persistence.
+- Search and combined filters.
+- Pagination and status badges.
+- Input validation and API error handling.
+
+## 11. Design Decisions and Limitations
+
+### Duplicate Tickets
+
+Tickets with identical details are intentionally permitted
+because separate employees or devices may experience the
+same issue.
+
+Each ticket receives a unique ID.
+
+Frontend submission controls reduce accidental repeated
+submissions while allowing legitimate duplicate tickets.
+
+### Ticket Deletion
+
+Permanent ticket deletion is not exposed through the API.
+
+Tickets can instead be marked as Closed, preserving their
+information for future reference.
+
+### Partial Updates
+
+Editing sends a PATCH request containing only modified fields.
+
+For example:
+
+```json
+{
+    "status": "In Progress"
+}
+```
+
+Unspecified editable fields remain unchanged.
+
+### Pagination
+
+Offset-based pagination provides a simple solution for the
+current single-user application without requiring an additional
+total-record-count query.
+
+### Scope
+
+Ticket management is currently manual. AI-generated ticket
+drafts, tool calling and employee confirmation will be
+implemented during the AI agent development phase.
+
+## 12. Conclusion
 
 Phase 2 establishes a functional full-stack ticket management
-system with a tested backend, persistent database storage
+system with persistent PostgreSQL storage, a tested REST API
 and an interactive React frontend.
 
-The ticket service will later be reused by the AI assistant
-to retrieve ticket information and create tickets following
-employee confirmation.
+The ticket service provides reusable functionality for
+future AI-assisted ticket creation and retrieval.
+
+**Status: Complete.**
