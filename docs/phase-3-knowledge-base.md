@@ -149,3 +149,37 @@ and invalid responses are handled through custom exceptions.
 - All 80 backend tests passed.
 
 **Status:** Passed.
+
+## 8. Document Ingestion Pipeline
+
+The ingestion service
+(`backend/app/services/document_ingestion.py`) connects the
+individual document processing services into a complete workflow.
+
+1. Validate the uploaded file.
+2. Check its SHA-256 hash for duplicates.
+3. Create a document record with Processing status.
+4. Extract and chunk the document text.
+5. Generate embeddings through Ollama.
+6. Store chunks and embeddings in PostgreSQL.
+7. Update the document status to Ready.
+
+Text extraction or embedding failures result in Failed status,
+with an accompanying error message.
+
+Document chunks and Ready status are committed together to
+prevent partially processed documents from becoming searchable.
+
+Shared PostgreSQL test fixtures were moved into `conftest.py`
+for reuse across ticket and knowledge base integration tests.
+
+### Verification
+
+- Successful document and vector storage.
+- Duplicate file detection.
+- Failed document processing.
+- Successful transaction rollback.
+- All 86 backend tests passed.
+- All three test database tables contained zero records.
+
+**Status:** Passed.

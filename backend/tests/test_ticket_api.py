@@ -20,11 +20,6 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.main import app
 
-
-# Resolve the backend directory regardless of the current working directory.
-BACKEND_DIR = Path(__file__).resolve().parents[1]
-
-
 # Reusable valid ticket data for our tests.
 VALID_TICKET = {
     "title": "Barcode scanner failure",
@@ -33,100 +28,21 @@ VALID_TICKET = {
     "priority": "Medium",
 }
 
+@pytest.fixture
+def api_client(test_db_session):
+    """Provide a FastAPI test client using the isolated database."""
 
-@pytest.fixture(scope="session")
-def test_engine():
-    """Prepare the test database once per pytest session."""
+    def override_get_db():
+        yield test_db_session
 
-    # Read test credentials independently of the application's .env file.
-    config = dotenv_values(
-        BACKEND_DIR / ".env.test",
-        interpolate=False,
-    )
-
-    password = config.get("TEST_DB_PASSWORD")
-
-    if not password:
-        pytest.fail("TEST_DB_PASSWORD is missing from .env.test")
-
-    # Explicitly target the isolated test database.
-    # Never use the application's database for integration testing.
-    database_url = URL.create(
-        drivername="postgresql+psycopg",
-        username="retailassist_test_app",
-        password=password,
-        host="localhost",
-        port=5432,
-        database="retailassist_test",
-    )
-
-    engine = create_engine(database_url, pool_pre_ping=True)
+    app.dependency_overrides[get_db] = override_get_db
 
     try:
-        # Apply all existing Alembic migrations to the test database.
-        with engine.begin() as connection:
-            alembic_config = Config(
-                str(BACKEND_DIR / "alembic.ini")
-            )
-
-            alembic_config.set_main_option(
-                "script_location",
-                (BACKEND_DIR / "migrations").as_posix(),
-            )
-
-            # Provide our test connection to migrations/env.py.
-            alembic_config.attributes["connection"] = connection
-
-            command.upgrade(alembic_config, "head")
-
-        yield engine
+        with TestClient(app) as client:
+            yield client
 
     finally:
-        # Release database connections when the test session finishes.
-        engine.dispose()
-
-
-@pytest.fixture
-def api_client(test_engine):
-    """Provide an isolated API client for each integration test."""
-
-    with test_engine.connect() as connection:
-
-        # Start an outer transaction that contains all changes
-        # made during the current test.
-        transaction = connection.begin()
-
-        session = Session(
-            bind=connection,
-            autoflush=False,
-            expire_on_commit=False,
-
-            # Allow application code to call session.commit()
-            # without permanently committing the outer transaction.
-            join_transaction_mode="create_savepoint",
-        )
-
-        def override_get_db():
-            yield session
-
-        # Replace FastAPI's normal database dependency with
-        # our test database session.
-        app.dependency_overrides[get_db] = override_get_db
-
-        try:
-            # TestClient sends HTTP requests directly to our app
-            # without requiring a running Uvicorn server.
-            with TestClient(app) as client:
-                yield client
-
-        finally:
-            # Restore the original application dependency.
-            app.dependency_overrides.pop(get_db, None)
-
-            session.close()
-
-            # Undo all database changes made during this test.
-            transaction.rollback()
+        app.dependency_overrides.pop(get_db, None)
 
 
 def create_test_ticket(client, **overrides):
