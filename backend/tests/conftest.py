@@ -26,6 +26,27 @@ os.environ.setdefault("DB_PASSWORD", "test-only-password")
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 
+@pytest.fixture
+def api_client(test_db_session):
+    """Provide a FastAPI test client using the isolated database."""
+
+    from fastapi.testclient import TestClient
+
+    from app.database import get_db
+    from app.main import app
+
+    def override_get_db():
+        yield test_db_session
+
+    app.dependency_overrides[get_db] = override_get_db
+
+    try:
+        with TestClient(app) as client:
+            yield client
+
+    finally:
+        app.dependency_overrides.pop(get_db, None)
+
 
 @pytest.fixture(scope="session")
 def test_engine():

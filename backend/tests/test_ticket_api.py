@@ -28,23 +28,6 @@ VALID_TICKET = {
     "priority": "Medium",
 }
 
-@pytest.fixture
-def api_client(test_db_session):
-    """Provide a FastAPI test client using the isolated database."""
-
-    def override_get_db():
-        yield test_db_session
-
-    app.dependency_overrides[get_db] = override_get_db
-
-    try:
-        with TestClient(app) as client:
-            yield client
-
-    finally:
-        app.dependency_overrides.pop(get_db, None)
-
-
 def create_test_ticket(client, **overrides):
     """Create a ticket through the API and return its response data."""
 

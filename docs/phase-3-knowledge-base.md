@@ -248,3 +248,28 @@ and testing.
 - All 96 existing backend tests passed.
 
 **Status:** Passed.
+
+## 11. Knowledge Base API Integration Testing
+
+18 automated API integration tests were implemented to verify:
+
+- Document upload, retrieval and pagination.
+- Document previews and semantic search.
+- Duplicate detection and upload validation.
+- Failed document processing.
+- Ollama connection failure handling.
+- Document deletion and cascading chunk removal.
+
+Tests use real PostgreSQL operations with mocked embeddings
+for deterministic results.
+
+The shared API client fixture was moved into `conftest.py`
+for reuse across ticket and document tests.
+
+### Verification
+
+- All 114 backend tests passed with zero warnings.
+- All three test database tables contained zero records
+  after execution, confirming test isolation.
+
+**Status:** Passed.

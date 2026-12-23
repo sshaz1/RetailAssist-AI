@@ -78,7 +78,7 @@ def upload_document(
 
     if len(data) > MAX_DOCUMENT_BYTES:
         raise HTTPException(
-            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
             detail="The file exceeds the 10 MiB size limit.",
         )
 
@@ -155,7 +155,7 @@ def search_documents(
     except ValueError as exc:
 
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=str(exc),
         ) from exc
 
