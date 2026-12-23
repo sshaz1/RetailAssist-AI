@@ -119,3 +119,33 @@ Chunk size and overlap will be evaluated during RAG testing.
 test count to 67.
 
 **Status:** Passed.
+
+## 7. Local Embedding Service
+
+The embedding service (`backend/app/services/embeddings.py`)
+communicates with Ollama using HTTP requests through httpx.
+
+| Setting | Value |
+| --- | --- |
+| Model | qwen3-embedding:0.6b |
+| Endpoint | Local Ollama `/api/embed` |
+| Dimensions | 1024 |
+| Batch size | 16 passages |
+| Request timeout | 60 seconds |
+
+Batching allows multiple text passages to be embedded within
+a single request.
+
+The service validates embedding counts, dimensions and
+numerical values before returning results. Connection failures
+and invalid responses are handled through custom exceptions.
+
+### Verification
+
+- 13 embedding unit tests passed.
+- Real embedding generation successfully verified.
+- Returned embeddings contained 1024 dimensions each.
+- Ollama confirmed 100% GPU model allocation.
+- All 80 backend tests passed.
+
+**Status:** Passed.
