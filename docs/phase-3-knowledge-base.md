@@ -53,3 +53,42 @@ which produces 1024-dimensional embeddings.
 - All 41 existing backend tests passed.
 
 **Status:** Passed.
+
+## 5. Document Validation and Text Extraction
+
+The document processing service
+(`backend/app/services/document_processing.py`) prepares
+uploaded files for embedding generation.
+
+### File Validation
+
+- Supports PDF, TXT and Markdown files.
+- Enforces a 10 MiB file size limit.
+- Rejects empty files and unsupported formats.
+- Generates SHA-256 content hashes for duplicate detection.
+
+### Text Extraction
+
+TXT and Markdown files are decoded using UTF-8.
+PDF documents are processed using pypdf, preserving their
+original page numbers for future citations.
+
+Scanned and encrypted PDFs are not supported.
+
+Files are processed in memory without storing separate copies
+of the original uploaded documents.
+
+### API Schemas
+
+Document and document chunk Pydantic schemas define the
+information returned through the API.
+
+Vector embeddings are excluded from responses because they
+are not needed when displaying documents to employees.
+
+### Verification
+
+16 document processing unit tests passed, bringing the
+total backend test count to 57.
+
+**Status:** Passed.
