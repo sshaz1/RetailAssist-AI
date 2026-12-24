@@ -1,0 +1,147 @@
+# Phase 4 — Generative AI and RAG
+
+## 1. Objective
+
+Integrate a locally hosted large language model (LLM) into
+RetailAssist AI so employees can ask questions and receive
+answers grounded in company policies, with supporting citations.
+
+Phase 3 established document ingestion, embedding generation,
+vector storage and semantic retrieval. Phase 4 uses these
+capabilities to generate natural-language answers.
+
+## 2. AI Models
+
+| Component | Technology | Purpose |
+| --- | --- | --- |
+| Model runtime | Ollama | Runs AI models locally |
+| Embedding model | Qwen3-Embedding 0.6B | Converts text into vectors |
+| Generative model | Qwen3.5 9B | Understands questions and generates answers |
+| Vector database | PostgreSQL + pgvector | Stores and retrieves relevant document chunks |
+| GPU | AMD Radeon RX 9070 XT | Accelerates AI inference |
+
+An embedding model represents the meaning of text using numbers.
+A generative model uses text and supplied context to produce
+new natural-language responses.
+
+Both models run locally through Ollama without paid API services.
+
+## 3. Retrieval-Augmented Generation (RAG)
+
+RAG combines information retrieval with text generation.
+
+Instead of relying entirely on knowledge learned during model
+training, the application retrieves relevant company documents
+and provides them to the LLM as context.
+
+This allows the model to answer questions using company-specific
+information without additional model training.
+
+```mermaid
+flowchart TD
+    A[Employee Question] --> B[Generate Query Embedding]
+    B --> C[Similarity Search]
+    D[(PostgreSQL + pgvector)] --> C
+    C --> E[Relevant Document Chunks]
+    A --> F[Construct Prompt]
+    E --> F
+    F --> G[Qwen3.5 via Ollama]
+    G --> H[Answer with Citations]
+```
+
+If the retrieved information does not support an answer,
+the assistant should acknowledge that insufficient information
+is available rather than invent company policies.
+
+## 4. Knowledge Base and Evaluation Dataset
+
+The fictional Northstar Retail dataset contains:
+
+- 18 policy documents across five departments.
+- TXT, Markdown and text-based PDF documents.
+- 38 evaluation questions.
+- Expected answers and supporting source references.
+- Answerable, multi-source and unanswerable questions.
+
+Evaluation files remain separate from the searchable knowledge
+base to prevent data leakage.
+
+The initial documents are intentionally short to establish
+a controlled retrieval and generation baseline.
+
+Longer, multipage documents will be introduced in Phase 6
+to evaluate chunk sizes, chunk overlap, retrieval limits
+and similarity thresholds.
+
+## 5. Implementation Progress
+
+- [ ] LLM configuration and client
+- [ ] Structured AI response schemas
+- [ ] Prompt construction
+- [ ] RAG service
+- [ ] Assistant API endpoint
+- [ ] AI Assistant frontend
+- [ ] Automated testing
+- [ ] Baseline RAG evaluation
+- [ ] Final verification
+
+## 6. Local LLM Integration
+
+The generative language model communicates with the backend
+through Ollama's `/api/chat` endpoint.
+
+### Configuration
+
+| Parameter | Value |
+| --- | --- |
+| Model | qwen3.5:9b |
+| Temperature | 0.1 |
+| Context window | 8192 tokens |
+| Maximum output | 512 tokens |
+| HTTP timeout | 120 seconds |
+| Thinking output | Disabled |
+| Streaming | Disabled |
+
+Temperature controls the randomness of generated text.
+A low temperature encourages consistent, focused responses.
+
+The context window determines how much information the model
+can process, including instructions, questions, retrieved
+documents and generated responses.
+
+Streaming is disabled so the backend receives and validates
+a complete response before returning it.
+
+### Implementation
+
+| File | Responsibility |
+| --- | --- |
+| `app/config.py` | Centralized and validated AI configuration |
+| `app/services/llm.py` | Ollama communication and response validation |
+| `tests/test_llm.py` | Mocked LLM requests and error-handling tests |
+
+```mermaid
+flowchart LR
+    A[Application Service] --> B[LLM Client]
+    C[Configuration] --> B
+    B --> D[Ollama API]
+    D --> E[Qwen3.5]
+    E --> F[Response Validation]
+    F --> G[Generated Answer]
+```
+
+The LLM client is independent of the database and business
+logic, allowing it to be reused by RAG and future AI agents.
+
+### Verification
+
+- 16 LLM unit tests passed.
+- All 130 backend tests passed.
+- Live response generation succeeded.
+- Ollama reported 100% GPU processing.
+- The RX 9070 XT supported the 8192-token context window.
+- Ollama reported a loaded model size of 5.8 GB.
+
+The language model can generate responses successfully.
+Retrieval and document-grounded generation will be integrated
+in subsequent steps.

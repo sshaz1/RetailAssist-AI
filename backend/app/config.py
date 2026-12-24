@@ -10,7 +10,7 @@ from pathlib import Path
 
 # SecretStr is a Pydantic type that masks sensitive string values
 # when displayed, reducing accidental exposure of credentials.
-from pydantic import SecretStr
+from pydantic import Field, SecretStr
 
 # BaseSettings automatically loads and validates configuration values.
 # SettingsConfigDict defines how those values should be loaded.
@@ -44,6 +44,32 @@ class Settings(BaseSettings):
     ollama_base_url: str = "http://127.0.0.1:11434"
     llm_model: str = "qwen3.5:9b"
     embedding_model: str = "qwen3-embedding:0.6b"
+
+    # LLM generation settings.
+    # Field() adds validation rules to configuration values.
+    """ge means greater than or equal to, 
+    le means less than or equal to, and gt means greater than.
+    Pydantic validates these settings when the application starts, 
+    preventing invalid configuration values."""
+
+    # Temperature controls randomness in generated responses.
+    # A low value encourages more consistent, focused answers.
+    llm_temperature: float = Field(
+        default=0.1, ge=0.0, le=2.0
+    )
+
+    # Context window: maximum number of tokens the model can
+    # work with, including instructions, documents and responses.
+    llm_context_length: int = Field(default=8192, gt=0)
+
+    # Maximum number of new tokens generated in a response.
+    llm_max_tokens: int = Field(default=512, gt=0)
+
+    # Allow additional time for model loading and text generation.
+    llm_timeout: float = Field(default=120.0, gt=0)
+
+    # Disable thinking output for routine policy questions.
+    llm_thinking: bool = False
 
     # Configure Pydantic to load values from the backend's .env file.
     # Environment variables take precedence over .env values and defaults.
