@@ -17,6 +17,9 @@ from app.services.llm import (
     LLMError,
     generate_response,
 )
+from app.schemas.assistant import RAGAnswer
+
+from app.services.llm import generate_structured_response
 
 
 MESSAGES: list[ChatMessage] = [
@@ -250,3 +253,70 @@ def test_response_whitespace():
         )
 
         assert generate_response(MESSAGES) == "Example answer."
+
+def test_generate_structured_response():
+    """Verify JSON Schema submission and response validation."""
+
+    expected = RAGAnswer(
+        status="answered",
+        answer="Products can be returned within 30 days.",
+        citation_ids=[1],
+    )
+
+    with patch("app.services.llm.httpx.post") as post:
+
+        # model_dump_json converts the Pydantic object into
+        # a JSON string, simulating the LLM's generated output.
+        post.return_value = mock_response(
+            expected.model_dump_json()
+        )
+
+        result = generate_structured_response(
+            MESSAGES,
+            RAGAnswer,
+        )
+
+        # The returned value is a validated Pydantic object,
+        # not an ordinary JSON string or dictionary.
+        assert isinstance(result, RAGAnswer)
+        assert result == expected
+
+        payload = post.call_args.kwargs["json"]
+
+        assert payload["format"] == RAGAnswer.model_json_schema()
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        # Ordinary text instead of valid JSON.
+        "This is not JSON.",
+
+        # Valid JSON, but an invalid response structure.
+        '{"status": "answered"}',
+
+        # Correct structure, but inconsistent field values.
+        """
+        {
+            "status": "answered",
+            "answer": "Example answer.",
+            "citation_ids": []
+        }
+        """,
+    ],
+)
+def test_invalid_structured_response(content):
+    """Reject invalid structured output from the LLM."""
+
+    with patch("app.services.llm.httpx.post") as post:
+
+        post.return_value = mock_response(content)
+
+        with pytest.raises(
+            LLMError,
+            match="invalid structured response",
+        ):
+            generate_structured_response(
+                MESSAGES,
+                RAGAnswer,
+            )

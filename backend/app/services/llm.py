@@ -6,6 +6,7 @@ through Ollama.
 - Applies configurable generation parameters.
 - Extracts and validates generated responses.
 - Handles connection failures and invalid responses.
+- Supports structured JSON output and Pydantic validation.
 
 This service provides the text generation foundation for RAG
 and future AI agent functionality.
@@ -14,9 +15,11 @@ and future AI agent functionality.
 # Literal restricts a type to specific permitted values.
 # TypedDict defines the expected structure of a dictionary
 # for static type checking.
-from typing import Literal, TypedDict
+from typing import Any, Literal, TypedDict, TypeVar
 
 import httpx
+
+from pydantic import BaseModel, ValidationError
 
 from app.config import settings
 
@@ -37,8 +40,22 @@ class ChatMessage(TypedDict):
     role: Literal["system", "user", "assistant"]
     content: str
 
+"""
+messages: list[ChatMessage]-Accepts a list of conversation messages to send to Ollama.
 
-def generate_response(messages: list[ChatMessage]) -> str:
+*-Requires all parameters after it to be passed using their names. 
+example: generate_response(messages, response_schema=my_schema)
+
+response_schema: dict[str, Any]-Defines the expected structure of the AI's response.
+A dictionary with string keys and values of any type.
+
+| None=None-Allows the schema to be a dictionary or None.
+=None-Assigns None as the default value when the argument is omitted.
+
+-> str	Indicates that the function returns a string.
+"""
+def generate_response(messages: list[ChatMessage],*,
+    response_schema: dict[str, Any] | None = None,) -> str:
     """Send conversation messages to Ollama and return its answer."""
 
     # Avoid unnecessary API requests for missing or blank messages.
@@ -53,7 +70,7 @@ def generate_response(messages: list[ChatMessage]) -> str:
     url = f"{settings.ollama_base_url.rstrip('/')}/api/chat"
 
     # Construct the request body expected by Ollama.
-    payload = {
+    payload: dict[str, Any] = {
         "model": settings.llm_model,
         "messages": messages,
 
@@ -70,6 +87,11 @@ def generate_response(messages: list[ChatMessage]) -> str:
             "num_predict": settings.llm_max_tokens,
         },
     }
+
+    # When a JSON schema is provided, instruct Ollama to
+    # generate output matching that structure.
+    if response_schema is not None:
+        payload["format"] = response_schema
 
     try:
         response = httpx.post(
@@ -126,3 +148,39 @@ def validate_response(data: object) -> str:
 
     # Remove unnecessary whitespace from the generated answer.
     return content.strip()
+
+# A generic type variable representing any Pydantic model.
+# The caller determines which response schema is used.
+ResponseModel = TypeVar(
+    "ResponseModel",
+    bound=BaseModel, #type must be BaseModel or a class inheriting from it.
+)
+
+def generate_structured_response(
+    messages: list[ChatMessage],
+    response_model: type[ResponseModel],
+) -> ResponseModel:
+    """
+    Generate a structured AI response and validate it against
+    the supplied Pydantic model.
+    """
+
+    # Convert the Python Pydantic model into a JSON Schema
+    # that Ollama can use to constrain its generated output.
+    schema = response_model.model_json_schema()
+
+    # Reuse the existing HTTP communication and error handling.
+    raw_response = generate_response(
+        messages,
+        response_schema=schema,
+    )
+
+    try:
+        # Parse the generated JSON and create a validated
+        # instance of the requested Pydantic model.
+        return response_model.model_validate_json(raw_response)
+
+    except ValidationError as exc:
+        raise LLMError(
+            "LLM returned an invalid structured response."
+        ) from exc
