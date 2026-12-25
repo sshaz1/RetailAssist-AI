@@ -65,9 +65,16 @@ function App() {
             flex-wrap allows elements to wrap on smaller screens. */}
         <header className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-5">
 
-          <h1 className="text-3xl font-bold tracking-tight text-slate-900">
-            RetailAssist AI
-          </h1>
+          <div className="flex items-center gap-3">
+            <svg aria-hidden="true" viewBox="0 0 48 48" className="h-12 w-12 shrink-0 sm:h-14 sm:w-14" fill="none">
+              <rect width="48" height="48" rx="14" fill="#2563eb" />
+              <path d="M12 22h23v13a2 2 0 0 1-2 2H14a2 2 0 0 1-2-2V22Z" stroke="white" strokeWidth="2" strokeLinejoin="round" />
+              <path d="M11 22l3-7h18l3 7c0 2-1.3 3.5-3.2 3.5-1.4 0-2.4-.6-3-1.6-.6 1-1.7 1.6-3.1 1.6s-2.5-.6-3.2-1.6c-.6 1-1.7 1.6-3.1 1.6s-2.5-.6-3.1-1.6c-.6 1-1.7 1.6-3 1.6-1.9 0-3.3-1.5-3.3-3.5Z" fill="#bfdbfe" stroke="white" strokeWidth="2" strokeLinejoin="round" />
+              <path d="M21 37v-8h5v8" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+              <path d="M36 8l1.3 3.1L40.5 12.4l-3.2 1.3L36 17l-1.3-3.3-3.2-1.3 3.2-1.3L36 8Z" fill="white" />
+            </svg>
+            <h1 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">RetailAssist AI</h1>
+          </div>
 
 
           {/* Navigation buttons update activePage rather than
@@ -93,7 +100,7 @@ function App() {
               className={`${navigationStyles} ${
                 activePage === "tickets"
                   ? "bg-blue-600 text-white"
-                  : "bg-white text-slate-700 hover:bg-slate-200"
+                  : "bg-white text-slate-700 hover:bg-slate-300"
               }`}
             >
               Tickets
@@ -113,7 +120,7 @@ function App() {
               className={`${navigationStyles} ${
                 activePage === "knowledge-base"
                   ? "bg-blue-600 text-white"
-                  : "bg-white text-slate-700 hover:bg-slate-200"
+                  : "bg-white text-slate-700 hover:bg-slate-300"
               }`}
             >
               Knowledge Base

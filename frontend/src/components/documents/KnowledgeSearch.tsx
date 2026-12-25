@@ -133,7 +133,7 @@ export default function KnowledgeSearch() {
         Semantic search
       </h3>
 
-      <p className="mt-1 text-sm text-slate-500">
+      <p className="mt-1 text-sm text-slate-700">
         Find relevant passages from uploaded documents.
       </p>
 
@@ -204,7 +204,7 @@ export default function KnowledgeSearch() {
         <div className="mt-5 space-y-3">
 
           {/* Display the number of passages returned by the backend. */}
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-slate-700">
             {results.length} passages retrieved
           </p>
 
@@ -244,7 +244,7 @@ export default function KnowledgeSearch() {
               </div>
 
 
-              <p className="mt-1 text-xs text-slate-500">
+              <p className="mt-1 text-xs text-slate-700">
 
                 {/* Chunk indexes start at zero internally.
                     Add one to display human-readable chunk numbers. */}

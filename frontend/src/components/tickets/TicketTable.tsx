@@ -112,7 +112,7 @@ export default function TicketTable({
   // search and filters do not match any records.
   if (tickets.length === 0) {
     return (
-      <div className="p-10 text-center text-sm text-slate-500">
+      <div className="p-10 text-center text-sm text-slate-700">
         No matching tickets found.
       </div>
     )
@@ -162,7 +162,7 @@ export default function TicketTable({
 
               {/* Display the unique database-generated ticket ID.
                   Curly braces insert JavaScript values into JSX. */}
-              <td className="whitespace-nowrap p-4 text-slate-500">
+              <td className="whitespace-nowrap p-4 text-slate-700">
                 #{ticket.id}
               </td>
 
@@ -210,7 +210,7 @@ export default function TicketTable({
                 {ticket.source}
               </td>
 
-              <td className="whitespace-nowrap p-4 text-slate-500">
+              <td className="whitespace-nowrap p-4 text-slate-700">
 
                 {/* FastAPI returns timestamps as ISO-formatted strings.
 
@@ -245,7 +245,7 @@ export default function TicketTable({
                   // The arrow function executes when clicked and
                   // passes this particular row's ticket to the parent.
                   onClick={() => onEdit(ticket)}
-                  className="whitespace-nowrap rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-blue-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="whitespace-nowrap rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-blue-600 hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   View / Edit
                 </button>

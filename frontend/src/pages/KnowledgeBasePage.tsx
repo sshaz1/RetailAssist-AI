@@ -292,7 +292,7 @@ export default function KnowledgeBasePage() {
           Knowledge Base
         </h2>
 
-        <p className="mt-1 text-sm text-slate-500">
+        <p className="mt-1 text-sm text-slate-700">
           Manage company policies and operational documents.
         </p>
       </div>
@@ -352,7 +352,7 @@ export default function KnowledgeBasePage() {
             type="button"
             disabled={loading}
             onClick={() => refreshDocuments(request.page)}
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm hover:bg-slate-50 disabled:opacity-50"
+            className="rounded-lg border border-slate-300 px-3 py-2 text-sm hover:bg-slate-200 disabled:opacity-50"
           >
             Refresh
           </button>
@@ -374,7 +374,7 @@ export default function KnowledgeBasePage() {
 
         {/* Conditional rendering based on the document retrieval state. */}
         {loading && (
-          <p className="p-6 text-sm text-slate-500">
+          <p className="p-6 text-sm text-slate-700">
             Loading documents...
           </p>
         )}
@@ -399,7 +399,7 @@ export default function KnowledgeBasePage() {
                 message and the document table. */}
             {visibleDocuments.length === 0 ? (
 
-              <p className="p-10 text-center text-sm text-slate-500">
+              <p className="p-10 text-center text-sm text-slate-700">
                 No documents found.
               </p>
 
@@ -438,7 +438,7 @@ export default function KnowledgeBasePage() {
                       >
 
 
-                        <td className="p-4 text-slate-500">
+                        <td className="p-4 text-slate-700">
                           #{document.id}
                         </td>
 
@@ -485,7 +485,7 @@ export default function KnowledgeBasePage() {
                           </span>
                         </td>
 
-                        <td className="whitespace-nowrap p-4 text-slate-500">
+                        <td className="whitespace-nowrap p-4 text-slate-700">
                           {/* Convert the ISO timestamp returned by
                               FastAPI into a readable local date. */}
                           {new Date(document.created_at).toLocaleDateString()}
@@ -546,7 +546,7 @@ export default function KnowledgeBasePage() {
                 of the document records from the backend. */}
             <div className="flex items-center justify-between border-t border-slate-200 p-4">
 
-              <p className="text-sm text-slate-500">
+              <p className="text-sm text-slate-700">
                 {/* Internal page indexes start at zero.
                     Add one to display human-readable page numbers. */}
                 Page {request.page + 1}
@@ -561,7 +561,7 @@ export default function KnowledgeBasePage() {
 
                   // Decrease the page index and trigger a new request.
                   onClick={() => refreshDocuments(request.page - 1)}
-                  className="rounded-lg border border-slate-300 px-4 py-2 text-sm hover:bg-slate-50 disabled:opacity-40"
+                  className="rounded-lg border border-slate-300 px-4 py-2 text-sm hover:bg-slate-200 disabled:opacity-40"
                 >
                   Previous
                 </button>
@@ -575,7 +575,7 @@ export default function KnowledgeBasePage() {
                   // Increase the page index and retrieve the next
                   // group of documents from PostgreSQL via FastAPI.
                   onClick={() => refreshDocuments(request.page + 1)}
-                  className="rounded-lg border border-slate-300 px-4 py-2 text-sm hover:bg-slate-50 disabled:opacity-40"
+                  className="rounded-lg border border-slate-300 px-4 py-2 text-sm hover:bg-slate-200 disabled:opacity-40"
                 >
                   Next
                 </button>

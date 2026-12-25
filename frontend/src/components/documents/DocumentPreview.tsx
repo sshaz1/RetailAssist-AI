@@ -101,14 +101,13 @@ export default function DocumentPreview({
         // Request chunks associated with the selected document.
         //
         // documentId identifies the document in PostgreSQL.
-        // PAGE_SIZE + 1 requests 11 chunks to detect another page.
-        // page * PAGE_SIZE determines how many chunks to skip.
+        // Fetch a lookahead chunk to detect another page.
+        // On later pages, also fetch the prior chunk to detect boundary overlap.
         //
-        // For example, internal page 1 skips the first 10 chunks.
         const data = await getDocumentChunks(
           documentId,
-          PAGE_SIZE + 1,
-          page * PAGE_SIZE,
+          PAGE_SIZE + (page > 0 ? 2 : 1),
+          Math.max(0, page * PAGE_SIZE - 1),
           controller.signal,
         )
 
@@ -169,13 +168,30 @@ export default function DocumentPreview({
   }
 
 
-  // Copy only the first 10 chunks into the displayed array.
+  // Skip the prior chunk when present and display up to PAGE_SIZE chunks.
   // slice() does not modify the original chunks array.
-  const visibleChunks = chunks.slice(0, PAGE_SIZE)
+  const previousOffset = page > 0 ? 1 : 0
+  const visibleChunks = chunks.slice(previousOffset, previousOffset + PAGE_SIZE)
 
-  // An eleventh chunk indicates that another page exists.
+  // A lookahead chunk indicates that another page exists.
   // This avoids requiring a separate total-count database query.
-  const hasNextPage = chunks.length > PAGE_SIZE
+  const hasNextPage = chunks.length > previousOffset + PAGE_SIZE
+  // Match repeated text at the boundary of adjacent chunks on the same page.
+  const overlapLengths = visibleChunks.map((chunk, index) => {
+    const previous = chunks[previousOffset + index - 1]
+    if (!previous || previous.chunk_index + 1 !== chunk.chunk_index || previous.page_number !== chunk.page_number) return 0
+    const limit = Math.min(previous.content.length, chunk.content.length)
+    // Ignore short coincidental matches.
+    for (let length = limit; length >= 20; length -= 1) {
+      const start = previous.content.length - length
+      if (
+        previous.content.endsWith(chunk.content.slice(0, length)) &&
+        (start === 0 || previous.content[start - 1] === " ") &&
+        (length === chunk.content.length || chunk.content[length] === " ")
+      ) return length
+    }
+    return 0
+  })
 
 
   return (
@@ -195,21 +211,21 @@ export default function DocumentPreview({
           // The parent resets selectedDocument to null, causing
           // React to remove this preview component.
           onClick={onClose}
-          className="rounded-lg border border-slate-300 px-3 py-2 text-sm hover:bg-slate-50"
+          className="rounded-lg border border-slate-300 px-3 py-2 text-sm hover:bg-slate-200"
         >
           Close
         </button>
 
       </div>
 
-      <p className="mt-1 text-sm text-slate-500">
+      <p className="mt-1 text-sm text-slate-700">
         Extracted document passages
       </p>
 
 
       {/* Display a loading message while retrieving chunks. */}
       {loading && (
-        <p className="mt-4 text-sm text-slate-500">
+        <p className="mt-4 text-sm text-slate-700">
           Loading passages...
         </p>
       )}
@@ -231,7 +247,7 @@ export default function DocumentPreview({
           {/* Display an empty-state message if the selected
               document has no available passages on this page. */}
           {visibleChunks.length === 0 && (
-            <p className="text-sm text-slate-500">
+            <p className="text-sm text-slate-700">
               No extracted passages available.
             </p>
           )}
@@ -239,7 +255,7 @@ export default function DocumentPreview({
 
           {/* map() converts each document chunk object into
               an individual JSX passage card. */}
-          {visibleChunks.map((chunk) => (
+          {visibleChunks.map((chunk, index) => (
 
             <article
 
@@ -266,7 +282,7 @@ export default function DocumentPreview({
                     the original information and supports future
                     RAG citations. */}
                 {chunk.page_number !== null && (
-                  <span className="text-xs text-slate-500">
+                  <span className="text-xs text-slate-700">
                     PDF page {chunk.page_number}
                   </span>
                 )}
@@ -278,7 +294,9 @@ export default function DocumentPreview({
                   whitespace-pre-wrap preserves spaces and line breaks
                   while allowing long text to wrap inside the container. */}
               <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-700">
-                {chunk.content}
+                {overlapLengths[index] > 0 && <span className="mb-1 block text-xs font-semibold text-amber-900">Repeated from previous chunk</span>}
+                {overlapLengths[index] > 0 && <mark className="rounded bg-amber-200 text-slate-900">{chunk.content.slice(0, overlapLengths[index])}</mark>}
+                {chunk.content.slice(overlapLengths[index])}
               </p>
 
             </article>
@@ -290,7 +308,7 @@ export default function DocumentPreview({
               pagination managed by KnowledgeBasePage. */}
           <div className="flex items-center justify-between">
 
-            <p className="text-sm text-slate-500">
+            <p className="text-sm text-slate-700">
 
               {/* Convert the zero-based page index into a
                   human-readable page number. */}

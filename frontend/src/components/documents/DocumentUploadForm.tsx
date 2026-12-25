@@ -174,7 +174,7 @@ export default function DocumentUploadForm({
         Upload document
       </h3>
 
-      <p className="mt-1 text-sm text-slate-500">
+      <p className="mt-1 text-sm text-slate-700">
         Supported formats: PDF, TXT and Markdown. Maximum size: 10 MiB.
       </p>
 
@@ -259,7 +259,7 @@ export default function DocumentUploadForm({
             Text extraction and embedding generation occur locally
             on the backend, not inside this React component. */}
         {uploading && (
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-slate-700">
             Extracting text and generating embeddings locally.
           </p>
         )}

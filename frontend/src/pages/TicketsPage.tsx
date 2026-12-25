@@ -326,7 +326,7 @@ export default function TicketsPage() {
             Tickets
           </h2>
 
-          <p className="mt-1 text-sm text-slate-500">
+          <p className="mt-1 text-sm text-slate-700">
             View and manage employee support requests.
           </p>
         </div>
@@ -416,7 +416,7 @@ export default function TicketsPage() {
 
         {/* Display a loading message while retrieving tickets. */}
         {loading && (
-          <p className="p-6 text-sm text-slate-500">
+          <p className="p-6 text-sm text-slate-700">
             Loading tickets...
           </p>
         )}
@@ -460,7 +460,7 @@ export default function TicketsPage() {
                 of the matching ticket records from the backend. */}
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 p-4">
 
-              <p className="text-sm text-slate-500">
+              <p className="text-sm text-slate-700">
 
                 {/* Internal page indexes start at zero.
                     Add one to display human-readable page numbers. */}
@@ -485,7 +485,7 @@ export default function TicketsPage() {
 
                   // Tailwind's disabled: prefix styles the button
                   // only when it is disabled.
-                  className="rounded-lg border border-slate-300 px-4 py-2 text-sm hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="rounded-lg border border-slate-300 px-4 py-2 text-sm hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   Previous
                 </button>
@@ -505,7 +505,7 @@ export default function TicketsPage() {
                     changeQuery(query.filters, query.page + 1)
                   }
 
-                  className="rounded-lg border border-slate-300 px-4 py-2 text-sm hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="rounded-lg border border-slate-300 px-4 py-2 text-sm hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   Next
                 </button>
