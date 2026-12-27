@@ -226,3 +226,76 @@ and evaluation must assess whether they support the answer.
 - Live structured generation using Qwen3.5 succeeded.
 - The model correctly answered a manually supplied policy
   question and returned its source identifier.
+
+  ## 8. Prompt Engineering
+
+Prompt engineering involves designing instructions and context
+that guide the language model toward the desired behaviour.
+
+The prompt builder (`app/services/prompts.py`) separates
+assistant instructions from employee questions and retrieved
+document passages.
+
+| Component | Purpose |
+| --- | --- |
+| System prompt | Defines assistant behaviour and restrictions |
+| Retrieved context | Supplies relevant company policy passages |
+| User question | Specifies the information requested |
+| Source identifiers | Allow the model to reference supporting passages |
+
+```mermaid
+flowchart TD
+    A[System Instructions] --> D[Prompt Builder]
+    B[Policy Passages] --> D
+    C[Employee Question] --> D
+    D --> E[Conversation Messages]
+    E --> F[LLM Client]
+    F --> G[Qwen3.5]
+    G --> H[Validated Structured Answer]
+```
+
+Retrieved passages receive temporary sequential identifiers
+starting at 1. These identifiers allow the model to cite
+sources without needing knowledge of database identifiers.
+
+### Grounding Instructions
+
+The model is instructed to:
+
+- Answer using only the supplied policy information.
+- Avoid inventing policies or procedures.
+- Provide concise answers with supporting citations.
+- Acknowledge when insufficient information is available.
+
+Grounding means supporting generated answers with supplied
+evidence rather than relying entirely on the model's
+existing knowledge.
+
+### Prompt Injection
+
+Prompt injection occurs when untrusted input attempts to
+override the instructions given to an AI model.
+
+System instructions are kept separate from employee questions
+and document content to help mitigate this risk.
+
+Prompt instructions alone cannot guarantee protection.
+Backend validation and restricted AI capabilities provide
+additional safeguards.
+
+### Verification
+
+| Scenario | Status | Citations | Result |
+| --- | --- | --- | --- |
+| Single-source question | answered | [1] | Passed |
+| Multi-source question | answered | [1, 2] | Passed |
+| Unanswerable question | insufficient_information | [] | Passed |
+
+- 9 prompt construction unit tests passed.
+- All 155 backend tests passed.
+- Live generation succeeded in all three controlled scenarios.
+
+These tests used manually supplied passages. The next step
+connects the PostgreSQL knowledge base to the generation pipeline.
+
+**Status:** Passed.
