@@ -15,7 +15,9 @@ from app.config import settings
 from app.services.llm import (
     ChatMessage,
     LLMError,
+    LLMUnavailableError,
     generate_response,
+    generate_structured_response,
 )
 from app.schemas.assistant import RAGAnswer
 
@@ -138,20 +140,33 @@ def test_blank_message():
 
 
 @pytest.mark.parametrize(
-    "error",
+    "error, expected_message",
     [
-        httpx.ConnectError("Connection refused"),
-        httpx.ReadTimeout("Request timed out"),
+        (
+            httpx.ConnectError("Connection refused"),
+            "Please ensure Ollama is running",
+        ),
+        (
+            httpx.ConnectTimeout("Connection timed out"),
+            "Please ensure Ollama is running",
+        ),
+        (
+            httpx.ReadTimeout("Request timed out"),
+            "took too long to generate",
+        ),
     ],
 )
-def test_ollama_connection_failure(error):
-    """Handle an unavailable or unresponsive Ollama server."""
+def test_ollama_connection_failure(error, expected_message):
+    """Verify unavailable LLM errors provide helpful messages."""
 
     with patch("app.services.llm.httpx.post") as post:
 
         post.side_effect = error
 
-        with pytest.raises(LLMError):
+        with pytest.raises(
+            LLMUnavailableError,
+            match=expected_message,
+        ):
             generate_response(MESSAGES)
 
 

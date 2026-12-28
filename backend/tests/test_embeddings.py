@@ -16,6 +16,7 @@ from app.services.embeddings import (
     EMBEDDING_BATCH_SIZE,
     OLLAMA_EMBED_URL,
     EmbeddingError,
+    EmbeddingUnavailableError,
     generate_embeddings,
     generate_embedding,
 )
@@ -141,22 +142,33 @@ def test_blank_input():
 
 
 @pytest.mark.parametrize(
-    "error",
+    "error, expected_message",
     [
-        httpx.ConnectError("Connection refused"),
-        httpx.ReadTimeout("Request timed out"),
+        (
+            httpx.ConnectError("Connection refused"),
+            "Please ensure Ollama is running",
+        ),
+        (
+            httpx.ConnectTimeout("Connection timed out"),
+            "Please ensure Ollama is running",
+        ),
+        (
+            httpx.ReadTimeout("Request timed out"),
+            "embedding request timed out",
+        ),
     ],
 )
-def test_ollama_connection_failure(error):
-    """Handle an unavailable or unresponsive Ollama server."""
+def test_ollama_connection_failure(error, expected_message):
+    """Verify unavailable Ollama errors provide helpful messages."""
 
-    with patch(
-        "app.services.embeddings.httpx.post"
-    ) as post:
+    with patch("app.services.embeddings.httpx.post") as post:
 
         post.side_effect = error
 
-        with pytest.raises(EmbeddingError):
+        with pytest.raises(
+            EmbeddingUnavailableError,
+            match=expected_message,
+        ):
             generate_embedding("Return policy.")
 
 

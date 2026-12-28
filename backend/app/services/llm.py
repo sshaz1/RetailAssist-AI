@@ -27,6 +27,9 @@ from app.config import settings
 class LLMError(RuntimeError):
     """Raised when LLM response generation fails."""
 
+class LLMUnavailableError(LLMError):
+    """Raised when the Ollama generation service is unreachable or times out."""
+
 
 class ChatMessage(TypedDict):
     """
@@ -104,7 +107,22 @@ def generate_response(messages: list[ChatMessage],*,
         # Convert unsuccessful HTTP responses into exceptions.
         response.raise_for_status()
 
+    except (httpx.ConnectError, httpx.ConnectTimeout) as exc:
+
+        raise LLMUnavailableError(
+            "Unable to connect to the local AI server. "
+            "Please ensure Ollama is running and try again."
+        ) from exc
+
+    except httpx.TimeoutException as exc:
+
+        raise LLMUnavailableError(
+            "The AI response took too long to generate. "
+            "Ollama may be busy. Please try again."
+        ) from exc
+
     except httpx.HTTPError as exc:
+
         raise LLMError(
             "Unable to generate a response through Ollama."
         ) from exc

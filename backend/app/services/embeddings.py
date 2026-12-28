@@ -30,6 +30,9 @@ REQUEST_TIMEOUT = 60.0
 class EmbeddingError(RuntimeError):
     """Raised when embedding generation fails."""
 
+class EmbeddingUnavailableError(EmbeddingError):
+    """Raised when the Ollama embedding service is unreachable or times out."""
+
 
 def generate_embeddings(
     texts: list[str],
@@ -90,12 +93,33 @@ def embed_batch(
         # Raise an exception for unsuccessful HTTP responses.
         response.raise_for_status()
 
+    except (httpx.ConnectError, httpx.ConnectTimeout) as exc:
+
+        # Ollama may not be running or its server may be unreachable.
+        raise EmbeddingUnavailableError(
+            "Unable to generate embeddings through Ollama. "
+            "Cannot connect to the local AI server. "
+            "Please ensure Ollama is running and try again."
+        ) from exc
+
+    except httpx.TimeoutException as exc:
+
+        # The request timed out while communicating with Ollama.
+        raise EmbeddingUnavailableError(
+            "The Ollama embedding request timed out. "
+            "The model may be busy or taking too long to respond. "
+            "Please try again."
+        ) from exc
+
     except httpx.HTTPError as exc:
 
+        # Handle other HTTP failures, such as server errors.
         raise EmbeddingError(
             "Unable to generate embeddings through Ollama."
         ) from exc
 
+        # Parse the JSON response returned by Ollama into a Python
+    # object before validating the generated embeddings.
     try:
         data = response.json()
 
@@ -104,6 +128,8 @@ def embed_batch(
             "Ollama returned invalid JSON."
         ) from exc
 
+    # Validate the number, dimensions and numerical values
+    # of the returned embeddings.
     return validate_embeddings(data, len(texts))
 
 

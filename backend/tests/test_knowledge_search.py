@@ -20,6 +20,8 @@ from app.models.document import (
 )
 
 from app.services.knowledge_search import search_knowledge
+from app.schemas.assistant import RAGAnswer
+from app.services.rag import answer_question
 
 
 def make_vector(
@@ -286,3 +288,63 @@ def test_invalid_search_parameters(
         )
 
     mock_query_embedding.assert_not_called()
+
+def test_rag_database_integration(
+    test_db_session,
+    mock_query_embedding,
+    monkeypatch,
+):
+    """
+    Verify RAG integration with actual PostgreSQL retrieval
+    while mocking AI model responses.
+    """
+
+    document = create_search_document(
+        test_db_session,
+        "returns.txt",
+        "Customers can return eligible products within 30 days.",
+        make_vector(1.0),
+    )
+
+    # Insert a less relevant policy to verify that retrieval
+    # ordering is preserved during citation resolution.
+    create_search_document(
+        test_db_session,
+        "passwords.txt",
+        "Employees should contact support to reset passwords.",
+        make_vector(0.0, 1.0),
+    )
+
+    # Replace only the generative LLM call.
+    # PostgreSQL and pgvector still perform the real retrieval.
+    model = Mock(
+        return_value=RAGAnswer(
+            status="answered",
+            answer="Eligible products can be returned within 30 days.",
+            citation_ids=[1],
+        )
+    )
+
+    monkeypatch.setattr(
+        "app.services.rag.generate_structured_response",
+        model,
+    )
+
+    result = answer_question(
+        test_db_session,
+        "How long do customers have to return products?",
+    )
+
+    assert result.status == "answered"
+    assert len(result.citations) == 1
+
+    citation = result.citations[0]
+
+    # Verify that the citation references the actual database record.
+    assert citation.document_id == document.id
+    assert citation.filename == "returns.txt"
+    assert citation.source_id == 1
+    assert citation.similarity == pytest.approx(1.0)
+
+    mock_query_embedding.assert_called_once()
+    model.assert_called_once()
