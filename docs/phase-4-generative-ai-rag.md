@@ -457,3 +457,54 @@ comprehensive evaluation of RAG accuracy.
 - Live RAG generation succeeded using the actual knowledge base.
 
 **Status:** Passed.
+
+## 10. Assistant REST API
+
+The assistant router (`app/api/assistant.py`) exposes the RAG
+service through an HTTP endpoint.
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| POST | `/api/assistant/message` | Generate a grounded answer with citations |
+
+The `AssistantRequest` schema validates employee messages,
+rejecting empty messages, incorrect data types, unexpected
+fields and messages exceeding 500 characters.
+
+The endpoint uses dependency injection to obtain a database
+session and delegates question answering to the RAG service.
+
+```mermaid
+flowchart LR
+    A[React Frontend] --> B[Assistant API]
+    B --> C[Request Validation]
+    C --> D[RAG Service]
+    D --> E[RAGResponse]
+    E --> A
+```
+
+### HTTP Error Handling
+
+| Status | Purpose |
+| --- | --- |
+| 200 | Answer generated or insufficient information |
+| 422 | Invalid employee message |
+| 502 | AI response generation or validation failure |
+| 503 | AI service unavailable or timed out |
+| 500 | Internal server failure |
+
+Technical errors are retained in backend logs while employees
+receive understandable error messages.
+
+### Verification
+
+- 15 assistant API integration tests passed.
+- All 181 backend tests passed.
+- Successful grounded answers and multi-source citations.
+- Correct insufficient-information responses.
+- Helpful HTTP 503 response when Ollama is unavailable.
+- Invalid requests rejected with HTTP 422.
+
+All five manual Swagger verification scenarios passed.
+
+**Status:** Passed.

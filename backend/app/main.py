@@ -28,6 +28,7 @@ from app.database import engine
 from app.api.tickets import router as ticket_router
 
 from app.api.documents import router as documents_router
+from app.api.assistant import router as assistant_router
 
 # Initialize FastAPI with application metadata.
 # These details also appear in the automatically generated API documentation.
@@ -40,6 +41,7 @@ app = FastAPI(
 # Register all ticket endpoints with the main FastAPI application.
 app.include_router(ticket_router)
 app.include_router(documents_router)
+app.include_router(assistant_router)
 
 # Register an HTTP GET endpoint under the Health documentation category.
 @app.get("/api/health", tags=["Health"])

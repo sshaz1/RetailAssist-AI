@@ -35,6 +35,135 @@ flowchart TD
 Separating responsibilities makes the application easier
 to maintain, test and extend.
 
+## API Architecture and Routing
+
+### What Is a Router?
+
+A router (`APIRouter`) is a FastAPI component that groups related
+API endpoints into separate modules.
+
+RetailAssist AI organizes its endpoints by feature:
+
+| Router | Responsibility |
+| --- | --- |
+| Ticket router | Ticket management |
+| Documents router | Knowledge base management |
+| Assistant router | AI assistant interactions |
+
+All routers belong to the same FastAPI application and run on
+the same backend server.
+
+### Without Routers
+
+Every endpoint would need to be registered directly with the
+FastAPI application, typically inside `main.py`.
+
+```python
+app = FastAPI()
+
+@app.get("/api/tickets")
+def list_tickets():
+    ...
+
+@app.get("/api/documents")
+def list_documents():
+    ...
+
+@app.post("/api/assistant/message")
+def assistant_message():
+    ...
+```
+
+Although this works, `main.py` becomes increasingly difficult
+to maintain as more endpoints and features are introduced.
+
+### With Routers
+
+Related endpoints are defined in separate modules using
+FastAPI's `APIRouter` class.
+
+```python
+router = APIRouter(
+    prefix="/api/tickets",
+    tags=["Tickets"],
+)
+
+@router.get("")
+def list_tickets():
+    ...
+
+@router.get("/{ticket_id}")
+def get_ticket(ticket_id: int):
+    ...
+```
+
+- `prefix`: Adds a common URL prefix to all router endpoints.
+- `tags`: Groups endpoints in Swagger UI.
+- `@router.get()`: Registers a GET endpoint with the router.
+
+The example creates the following endpoints:
+
+- `GET /api/tickets`
+- `GET /api/tickets/{ticket_id}`
+
+The routers are imported and registered in `main.py`:
+
+```python
+app.include_router(ticket_router)
+app.include_router(documents_router)
+app.include_router(assistant_router)
+```
+
+`include_router()` registers the router's endpoints with the
+main FastAPI application, making them accessible to clients.
+
+### Application Architecture
+
+```mermaid
+flowchart TD
+    A[React Frontend] <-->|HTTP and JSON| B[FastAPI - main.py]
+
+    B --> C[Ticket Router]
+    B --> D[Documents Router]
+    B --> E[Assistant Router]
+
+    C --> F[Ticket CRUD]
+    D --> G[Document Services]
+    E --> H[RAG and AI Services]
+```
+
+### Request Flow
+
+When the frontend sends an HTTP request, FastAPI matches its
+URL and HTTP method to the appropriate registered endpoint.
+
+```mermaid
+flowchart LR
+    A[Frontend] --> B[FastAPI]
+    B --> C[Matching Endpoint]
+    C --> D[Business Logic]
+    D --> E[HTTP Response]
+    E --> A
+```
+
+For example, a request to `GET /api/tickets` executes the
+ticket listing endpoint registered through the ticket router.
+
+### Why Use Routers?
+
+Routers are not mandatory, but they improve application
+organization through:
+
+- **Modularity:** Separates features into independent modules.
+- **Separation of concerns:** Groups related responsibilities.
+- **Maintainability:** Keeps `main.py` small and organized.
+- **Scalability:** Allows new features without overcrowding
+  existing modules.
+- **Documentation:** Groups related endpoints in Swagger UI.
+
+Routers organize API endpoints without requiring separate
+applications or servers.
+
 ## 3. Database Model
 
 **File:** `backend/app/models/ticket.py`
