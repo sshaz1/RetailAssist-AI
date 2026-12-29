@@ -508,3 +508,60 @@ receive understandable error messages.
 All five manual Swagger verification scenarios passed.
 
 **Status:** Passed.
+
+## 11. AI Assistant Frontend
+
+The AI Assistant provides a conversational interface for
+asking questions about company policies and procedures.
+
+### Component Architecture
+
+| File | Responsibility |
+| --- | --- |
+| `types/assistant.ts` | Defines TypeScript request, response and message types |
+| `api/assistant.ts` | Communicates with the assistant REST API |
+| `AssistantPage.tsx` | Manages conversation state and user interactions |
+| `CitationList.tsx` | Displays expandable supporting document passages |
+| `App.tsx` | Provides navigation between all three application screens |
+
+```mermaid
+flowchart TD
+    A[Employee Question] --> B[AssistantPage]
+    B --> C[Assistant API Client]
+    C --> D[FastAPI]
+    D --> E[RAG Service]
+    E --> F[Answer and Citations]
+    F --> G[Update React State]
+    G --> H[Display Answer]
+    G --> I[CitationList]
+```
+
+### Functionality
+
+- Conversational question-and-answer interface.
+- Expandable citations containing filenames, page numbers,
+  passage content and similarity scores.
+- Loading indicators and prevention of overlapping submissions.
+- Message validation and a 500-character limit.
+- Insufficient-information indicators.
+- User-friendly API and AI service error messages.
+- Clear conversation functionality.
+
+The frontend uses asynchronous HTTP requests so the interface
+remains responsive while the backend generates answers.
+
+Conversation history is stored temporarily in React state.
+Each question is processed independently by the backend.
+Navigating away or refreshing clears the conversation.
+
+### Verification
+
+- All three application screens are functional.
+- Single-source and multi-source questions verified.
+- Semantic retrieval and scenario-based questions verified.
+- Insufficient-information handling verified.
+- TypeScript production build passed.
+- ESLint checks passed.
+- Existing ticket and knowledge base functionality preserved.
+
+**Status:** Passed.
