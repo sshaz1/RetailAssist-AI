@@ -2,123 +2,95 @@
 
 ## 1. Objective
 
-Integrate a locally hosted large language model (LLM) into
-RetailAssist AI so employees can ask questions and receive
-answers grounded in company policies, with supporting citations.
+Integrate a local large language model (LLM) into RetailAssist AI so employees
+can ask questions and receive answers grounded in company policies, with
+supporting citations.
 
-Phase 3 established document ingestion, embedding generation,
-vector storage and semantic retrieval. Phase 4 uses these
-capabilities to generate natural-language answers.
+Phase 3 established document ingestion, embeddings, vector storage and semantic
+search. Phase 4 connects these capabilities to AI-generated answers.
 
-## 2. AI Models
+## 2. Models and Technology
 
 | Component | Technology | Purpose |
 | --- | --- | --- |
 | Model runtime | Ollama | Runs AI models locally |
-| Embedding model | Qwen3-Embedding 0.6B | Converts text into vectors |
-| Generative model | Qwen3.5 9B | Understands questions and generates answers |
-| Vector database | PostgreSQL + pgvector | Stores and retrieves relevant document chunks |
-| GPU | AMD Radeon RX 9070 XT | Accelerates AI inference |
+| Embedding model | `qwen3-embedding:0.6b` | Converts text into numerical vectors |
+| Generative model | `qwen3.5:9b` | Generates natural-language answers |
+| Database | PostgreSQL + pgvector | Stores documents and performs vector similarity searches |
+| GPU | AMD Radeon RX 9070 XT | Accelerates model inference |
 
-An embedding model represents the meaning of text using numbers.
-A generative model uses text and supplied context to produce
-new natural-language responses.
+An embedding model represents the meaning of text numerically so related
+passages can be found using similarity search. A generative model uses
+instructions and context to produce readable answers.
 
-Both models run locally through Ollama without paid API services.
+Both models run locally through Ollama without paid API services or additional
+model training.
 
 ## 3. Retrieval-Augmented Generation (RAG)
 
-RAG combines information retrieval with text generation.
-
-Instead of relying entirely on knowledge learned during model
-training, the application retrieves relevant company documents
-and provides them to the LLM as context.
-
-This allows the model to answer questions using company-specific
-information without additional model training.
+RAG combines information retrieval with text generation. Instead of relying
+entirely on knowledge learned during training, the LLM receives relevant
+company policy passages as context for each question.
 
 ```mermaid
 flowchart TD
     A[Employee Question] --> B[Generate Query Embedding]
-    B --> C[Similarity Search]
+    B --> C[Cosine Similarity Search]
     D[(PostgreSQL + pgvector)] --> C
-    C --> E[Relevant Document Chunks]
+    C --> E[Retrieved Document Chunks]
     A --> F[Construct Prompt]
     E --> F
     F --> G[Qwen3.5 via Ollama]
-    G --> H[Answer with Citations]
+    G --> H[Validate Structured Response]
+    H --> I[Resolve Citations]
+    I --> J[Final Answer with Sources]
 ```
 
-If the retrieved information does not support an answer,
-the assistant should acknowledge that insufficient information
-is available rather than invent company policies.
+This allows the assistant to answer company-specific questions without retraining
+the model. If the available passages cannot support an answer, the assistant
+should acknowledge insufficient information rather than invent a policy.
 
-## 4. Knowledge Base and Evaluation Dataset
+### Knowledge Base and Evaluation Dataset
 
 The fictional Northstar Retail dataset contains:
 
-- 18 policy documents across five departments.
-- TXT, Markdown and text-based PDF documents.
-- 38 evaluation questions.
-- Expected answers and supporting source references.
-- Answerable, multi-source and unanswerable questions.
+- 18 policy documents across five departments in TXT, Markdown and PDF formats.
+- 38 evaluation questions with expected answers and supporting sources.
+- Single-source, multi-source and unanswerable questions.
 
-Evaluation files remain separate from the searchable knowledge
-base to prevent data leakage.
+Evaluation questions and expected answers are kept outside the searchable
+knowledge base so they cannot influence retrieval directly.
 
-The initial documents are intentionally short to establish
-a controlled retrieval and generation baseline.
+The initial documents are intentionally short. Phase 6 will introduce longer,
+multipage manuals and evaluate chunk size, overlap, retrieval limits and
+similarity thresholds, using the evaluation dataset to measure retrieval and
+answer quality.
 
-Longer, multipage documents will be introduced in Phase 6
-to evaluate chunk sizes, chunk overlap, retrieval limits
-and similarity thresholds.
+## 4. Local LLM Integration
 
-## 5. Implementation Progress
-
-- [x] LLM configuration and client
-- [x] Structured AI response schemas
-- [x] Prompt construction
-- [x] RAG service
-- [ ] Assistant API endpoint
-- [ ] AI Assistant frontend
-- [ ] Automated testing
-- [ ] Baseline RAG evaluation
-- [ ] Final verification
-
-## 6. Local LLM Integration
-
-The generative language model communicates with the backend
-through Ollama's `/api/chat` endpoint.
+The backend communicates with the generative model through Ollama's
+`/api/chat` endpoint.
 
 ### Configuration
 
-| Parameter | Value |
-| --- | --- |
-| Model | qwen3.5:9b |
-| Temperature | 0.1 |
-| Context window | 8192 tokens |
-| Maximum output | 512 tokens |
-| HTTP timeout | 120 seconds |
-| Thinking output | Disabled |
-| Streaming | Disabled |
+| Setting | Value | Purpose |
+| --- | --- | --- |
+| Model | `qwen3.5:9b` | Generates answers |
+| Temperature | 0.1 | Low randomness for focused responses |
+| Context window | 8192 tokens | Capacity for instructions, question, context and output |
+| Maximum output | 512 tokens | Limits generated response length |
+| HTTP timeout | 120 seconds | Limits the wait for an AI response |
+| Thinking | Disabled | Disables the model's optional thinking mode |
+| Streaming | Disabled | Returns a complete response for validation |
 
-Temperature controls the randomness of generated text.
-A low temperature encourages consistent, focused responses.
-
-The context window determines how much information the model
-can process, including instructions, questions, retrieved
-documents and generated responses.
-
-Streaming is disabled so the backend receives and validates
-a complete response before returning it.
-
-### Implementation
+Tokens are units of text processed by a model. The context window limits how
+much text it can process in one request.
 
 | File | Responsibility |
 | --- | --- |
-| `app/config.py` | Centralized and validated AI configuration |
-| `app/services/llm.py` | Ollama communication and response validation |
-| `tests/test_llm.py` | Mocked LLM requests and error-handling tests |
+| `app/config.py` | Centralized AI configuration |
+| `app/services/llm.py` | Ollama requests and response validation |
+| `tests/test_llm.py` | Mocked requests and error-handling tests |
 
 ```mermaid
 flowchart LR
@@ -127,34 +99,19 @@ flowchart LR
     B --> D[Ollama API]
     D --> E[Qwen3.5]
     E --> F[Response Validation]
-    F --> G[Generated Answer]
 ```
 
-The LLM client is independent of the database and business
-logic, allowing it to be reused by RAG and future AI agents.
+The LLM client is independent of database operations and business logic, so it
+can be reused by RAG and future AI agents.
 
-### Verification
+Live generation succeeded with Ollama reporting 100% GPU processing, an
+8192-token context window and a loaded model size of 5.8 GB.
 
-- 16 LLM unit tests passed.
-- All 130 backend tests passed.
-- Live response generation succeeded.
-- Ollama reported 100% GPU processing.
-- The RX 9070 XT supported the 8192-token context window.
-- Ollama reported a loaded model size of 5.8 GB.
+## 5. Structured AI Outputs
 
-The language model can generate responses successfully.
-Retrieval and document-grounded generation will be integrated
-in subsequent steps.
-
-## 7. Structured AI Outputs
-
-LLMs normally generate unstructured text, which is easy for
-humans to read but difficult for software to process reliably.
-
-Structured outputs allow the application to specify the
-expected response format using a JSON Schema.
-
-### Response Structure
+LLMs normally return text that is easy for humans to read but difficult for
+software to process reliably. Structured outputs constrain the response to
+a predefined JSON format.
 
 ```json
 {
@@ -166,41 +123,16 @@ expected response format using a JSON Schema.
 
 | Field | Purpose |
 | --- | --- |
-| status | Indicates whether sufficient information was available |
-| answer | Natural-language response generated by the LLM |
-| citation_ids | Identifiers of supporting document passages |
+| `status` | Indicates whether the question could be answered |
+| `answer` | Generated natural-language response |
+| `citation_ids` | Temporary identifiers of supporting passages |
 
-The citation identifiers represent numbered passages supplied
-to the model, rather than permanent database identifiers.
+Pydantic schemas in `app/schemas/assistant.py` define the required structure.
 
-### Implementation
-
-| File | Responsibility |
-| --- | --- |
-| `app/schemas/assistant.py` | Defines and validates AI response structure |
-| `app/services/llm.py` | Requests and validates structured LLM outputs |
-| `tests/test_assistant_schemas.py` | Tests response schema validation |
-| `tests/test_llm.py` | Tests structured generation and error handling |
-
-Pydantic's `model_json_schema()` converts a Python model into
-a JSON Schema that describes its expected structure.
-
-Ollama uses this schema to constrain the generated output.
-Pydantic then parses and validates the returned JSON using
-`model_validate_json()` which is a Pydantic method that:
-1. Parses the JSON string.
-2. Applies model_config.
-3. Validates field types and constraints.
-4. Executes validate_citations().
-5. Returns a validated RAGAnswer instance.
-
-The validated object can be accessed with individual attributes: 
-```python
-print(result.status)
-print(result.answer)
-print(result.citation_ids)
-```
-
+- `model_json_schema()` generates a JSON Schema that Ollama uses to constrain
+  the response.
+- `model_validate_json()` parses the returned JSON, validates fields and
+  runs custom validation rules before producing a Python object.
 
 ```mermaid
 flowchart LR
@@ -211,131 +143,59 @@ flowchart LR
     E --> F[Validated Python Object]
 ```
 
-The LLM client uses a generic response type, allowing it
-to support different Pydantic models without duplicating
-HTTP communication logic.
-
-This will allow future features, such as ticket drafting,
-to define their own structured response schemas.
+The LLM client accepts different response schemas, allowing future features
+such as ticket drafting to reuse the same HTTP communication logic.
 
 ### Validation Rules
 
-- Only permitted response statuses are accepted.
-- Answers cannot be empty.
-- Citation identifiers must be positive integers.
-- Duplicate citations are rejected.
+- Valid status: `answered` or `insufficient_information`.
+- Non-empty answer and valid field types; unexpected fields are rejected.
+- Citation IDs must be positive integers without duplicates.
 - Answered responses require at least one citation.
-- Insufficient-information responses cannot include citations.
-- Unexpected fields and incorrect data types are rejected.
+- Insufficient-information responses must have no citations.
 
-Structural validation does not guarantee factual accuracy.
-The RAG service must also verify that cited sources exist,
-and evaluation must assess whether they support the answer.
+Structural validation ensures a response follows the expected format.
+It does not establish factual accuracy.
 
-### Verification
+## 6. Prompt Engineering
 
-- 16 additional automated tests passed.
-- All 146 backend tests passed in 1.05 seconds.
-- Live structured generation using Qwen3.5 succeeded.
-- The model correctly answered a manually supplied policy
-  question and returned its source identifier.
+Prompt engineering involves designing instructions and context that guide a
+language model's behaviour.
 
-  ## 8. Prompt Engineering
-
-Prompt engineering involves designing instructions and context
-that guide the language model toward the desired behaviour.
-
-The prompt builder (`app/services/prompts.py`) separates
-assistant instructions from employee questions and retrieved
-document passages.
+The prompt builder (`app/services/prompts.py`) combines:
 
 | Component | Purpose |
 | --- | --- |
-| System prompt | Defines assistant behaviour and restrictions |
-| Retrieved context | Supplies relevant company policy passages |
-| User question | Specifies the information requested |
-| Source identifiers | Allow the model to reference supporting passages |
+| System instructions | Define assistant behaviour and restrictions |
+| Retrieved passages | Provide relevant company policy information |
+| Employee question | Specifies the requested information |
+| Source IDs | Allow the model to cite supporting passages |
 
 ```mermaid
 flowchart TD
     A[System Instructions] --> D[Prompt Builder]
-    B[Policy Passages] --> D
+    B[Numbered Policy Passages] --> D
     C[Employee Question] --> D
-    D --> E[Conversation Messages]
+    D --> E[Messages for Ollama]
     E --> F[LLM Client]
-    F --> G[Qwen3.5]
-    G --> H[Validated Structured Answer]
+    F --> G[Structured Answer]
 ```
 
-Retrieved passages receive temporary sequential identifiers
-starting at 1. These identifiers allow the model to cite
-sources without needing knowledge of database identifiers.
+The model is instructed to answer concisely using only the supplied policies,
+cite supporting passages and acknowledge insufficient information when necessary.
 
-### Grounding Instructions
+**Grounding** means supporting a generated answer with supplied evidence rather
+than relying only on the model's existing knowledge.
 
-The model is instructed to:
+**Prompt injection** occurs when untrusted input attempts to override the
+assistant's instructions. Separating system instructions, employee questions
+and document content helps mitigate this risk, but does not eliminate it.
+Backend validation and restricted capabilities provide additional safeguards.
 
-- Answer using only the supplied policy information.
-- Avoid inventing policies or procedures.
-- Provide concise answers with supporting citations.
-- Acknowledge when insufficient information is available.
+## 7. RAG Service
 
-Grounding means supporting generated answers with supplied
-evidence rather than relying entirely on the model's
-existing knowledge.
-
-### Prompt Injection
-
-Prompt injection occurs when untrusted input attempts to
-override the instructions given to an AI model.
-
-System instructions are kept separate from employee questions
-and document content to help mitigate this risk.
-
-Prompt instructions alone cannot guarantee protection.
-Backend validation and restricted AI capabilities provide
-additional safeguards.
-
-### Verification
-
-| Scenario | Status | Citations | Result |
-| --- | --- | --- | --- |
-| Single-source question | answered | [1] | Passed |
-| Multi-source question | answered | [1, 2] | Passed |
-| Unanswerable question | insufficient_information | [] | Passed |
-
-- 9 prompt construction unit tests passed.
-- All 155 backend tests passed.
-- Live generation succeeded in all three controlled scenarios.
-
-These tests used manually supplied passages. The next step
-connects the PostgreSQL knowledge base to the generation pipeline.
-
-**Status:** Passed.
-
-## 9. RAG Service
-
-The RAG service (`app/services/rag.py`) connects semantic
-retrieval, prompt construction, structured generation and
-citation resolution into a complete question-answering pipeline.
-
-### Architecture
-
-```mermaid
-flowchart TD
-    A[Employee Question] --> B[RAG Service]
-    B --> C[Knowledge Search]
-    C --> D[Embedding Model]
-    D --> E[pgvector Similarity Search]
-    F[(PostgreSQL)] --> E
-    E --> G[Retrieved Passages]
-    G --> H[Prompt Builder]
-    A --> H
-    H --> I[Local LLM]
-    I --> J[Structured Response Validation]
-    J --> K[Citation Resolution]
-    K --> L[Final Answer with Sources]
-```
+The RAG service (`app/services/rag.py`) coordinates knowledge search, prompt
+construction, structured generation and citation resolution.
 
 ### Retrieval Configuration
 
@@ -345,257 +205,139 @@ flowchart TD
 | Minimum similarity | None |
 | Ranking method | Cosine similarity |
 | Searchable documents | Ready only |
-| Embedding model | qwen3-embedding:0.6b |
-| Generative model | qwen3.5:9b |
 
-The initial configuration establishes a retrieval baseline.
-Chunk sizes, overlap, retrieval limits and similarity
-thresholds will be evaluated in Phase 6.
+Without a minimum similarity threshold, even weakly related passages may be
+retrieved if they rank among the top five. This is the initial configuration,
+not an optimized retrieval strategy.
 
 ### Citation Resolution
 
-Retrieved passages receive temporary source identifiers
-starting at 1.
-
-The LLM returns the identifiers of supporting passages,
-which the backend maps to actual database records.
+Retrieved passages receive temporary sequential source IDs starting at 1.
+The model returns the IDs it used, and the backend maps them to actual
+document records.
 
 ```mermaid
 flowchart LR
-    A[Retrieved Chunks] --> B[Assign Source IDs]
+    A[Retrieved Chunks] --> B[Assign Temporary Source IDs]
     B --> C[LLM]
-    C --> D[Generated Citation IDs]
+    C --> D[Returned Citation IDs]
     D --> E[Validate and Resolve IDs]
     E --> F[Actual Document Metadata]
 ```
 
+For example, the model may return `citation_ids: [1, 2]` to cite the return
+and refund policies. These numbers refer to passages supplied for that request,
+not permanent database IDs.
+
 | Schema | Responsibility |
 | --- | --- |
-| RAGAnswer | Structured output generated by the LLM |
-| RAGCitation | Resolved document and passage information |
-| RAGResponse | Final application answer with citations |
+| `RAGAnswer` | Structured answer returned by the LLM |
+| `RAGCitation` | Resolved source and document metadata |
+| `RAGResponse` | Final answer and resolved citations returned to the application |
 
-Citation metadata includes document IDs, chunk IDs, filenames,
-page numbers, supporting content and similarity scores.
+Citation metadata includes the document ID, chunk ID, filename, chunk index,
+page number (when available), supporting content and similarity score.
 
-Metadata comes from PostgreSQL rather than the language model,
-preventing invented document identifiers and page numbers.
-
-Unknown citation identifiers are rejected.
-
-Valid citations do not guarantee factual accuracy. The cited
-passages must also support the generated answer.
+Metadata comes from retrieved database records, not the model. Unknown
+citation IDs are rejected. A valid citation still does not guarantee that
+the cited passage supports the answer.
 
 ### Insufficient Information
 
-When no passages are retrieved, the service returns an
-insufficient-information response without contacting the LLM.
-
-When retrieved passages cannot answer the question, the model
-can return an insufficient-information status.
-
-Both situations produce a consistent fallback message without
-unsupported citations.
+- If no passages are retrieved, return an insufficient-information response
+  without calling the LLM.
+- If passages are retrieved but do not answer the question, the LLM can return
+  `insufficient_information`.
+- Both cases return an explanatory message with no citations.
 
 ### Error Handling
 
-Infrastructure failures are distinguished from missing policy
-information.
+AI infrastructure failures are distinguished from missing policy information.
 
-| Exception | Responsibility |
+| Exception | Purpose |
 | --- | --- |
-| EmbeddingError | Embedding generation failures |
-| EmbeddingUnavailableError | Unreachable or unresponsive embedding service |
-| LLMError | Language model generation failures |
-| LLMUnavailableError | Unreachable or unresponsive generation service |
-| RAGError | Invalid citation references |
+| `EmbeddingError` | Embedding generation or validation failure |
+| `EmbeddingUnavailableError` | Embedding service unreachable or timed out |
+| `LLMError` | Language model generation or validation failure |
+| `LLMUnavailableError` | Generation service unreachable or timed out |
+| `RAGError` | Invalid citation references |
 
-Specific exception subclasses allow unavailable AI services
-to be handled differently from malformed responses.
+Specific exception subclasses allow the API to distinguish unavailable
+services from malformed responses. Original errors are retained for debugging,
+while employees receive understandable messages, such as a reminder to start
+Ollama if the local AI server cannot be reached.
 
-Original exceptions are preserved for developer debugging,
-while employees receive understandable error messages.
+## 8. Assistant REST API
 
-An unavailable AI service must not be mistaken for missing
-information in the knowledge base.
+The router (`app/api/assistant.py`) exposes the RAG service through
+`POST /api/assistant/message`.
 
-### Verification
+`AssistantRequest` validates employee messages, rejecting empty input,
+invalid data types, unexpected fields and messages longer than 500 characters.
 
-| Scenario | Result |
+FastAPI uses dependency injection to supply a database session, allowing the
+endpoint to delegate question answering to the RAG service.
+
+| HTTP status | Meaning |
 | --- | --- |
-| Single-source policy question | Passed |
-| Password reset question | Retrieved correct policy; minor wording overgeneralization |
-| Multi-source question | Passed |
-| PDF page citations | Passed |
-| Insufficient-information response | Passed |
-| Unknown citation rejection | Passed |
-| PostgreSQL retrieval integration | Passed |
-| Ollama connection failure handling | Passed |
-
-Observed retrieval similarity scores:
-
-| Question | Source | Similarity |
-| --- | --- | ---: |
-| Return period | return-policy.txt | 0.7402 |
-| Password reset | password-policy.txt | 0.7680 |
-| Returns and refunds | return-policy.txt | 0.6423 |
-| Returns and refunds | refund-exchange-procedure.pdf | 0.6331 |
-
-Similarity scores indicate semantic relevance rather than
-confidence or factual correctness.
-
-These observations represent initial smoke tests, not a
-comprehensive evaluation of RAG accuracy.
-
-### Automated Testing
-
-- 8 RAG orchestration unit tests.
-- 1 additional PostgreSQL integration test.
-- 2 additional Ollama connection failure test cases.
-- All 166 backend tests passed in 1.06 seconds.
-- Automated tests passed with Ollama closed.
-- Live RAG generation succeeded using the actual knowledge base.
-
-**Status:** Passed.
-
-## 10. Assistant REST API
-
-The assistant router (`app/api/assistant.py`) exposes the RAG
-service through an HTTP endpoint.
-
-| Method | Endpoint | Purpose |
-| --- | --- | --- |
-| POST | `/api/assistant/message` | Generate a grounded answer with citations |
-
-The `AssistantRequest` schema validates employee messages,
-rejecting empty messages, incorrect data types, unexpected
-fields and messages exceeding 500 characters.
-
-The endpoint uses dependency injection to obtain a database
-session and delegates question answering to the RAG service.
-
-```mermaid
-flowchart LR
-    A[React Frontend] --> B[Assistant API]
-    B --> C[Request Validation]
-    C --> D[RAG Service]
-    D --> E[RAGResponse]
-    E --> A
-```
-
-### HTTP Error Handling
-
-| Status | Purpose |
-| --- | --- |
-| 200 | Answer generated or insufficient information |
-| 422 | Invalid employee message |
-| 502 | AI response generation or validation failure |
+| 200 | Answered or insufficient information |
+| 422 | Invalid request |
+| 502 | AI generation or response validation failure |
 | 503 | AI service unavailable or timed out |
 | 500 | Internal server failure |
 
-Technical errors are retained in backend logs while employees
-receive understandable error messages.
+## 9. AI Assistant Frontend
 
-### Verification
-
-- 15 assistant API integration tests passed.
-- All 181 backend tests passed.
-- Successful grounded answers and multi-source citations.
-- Correct insufficient-information responses.
-- Helpful HTTP 503 response when Ollama is unavailable.
-- Invalid requests rejected with HTTP 422.
-
-All five manual Swagger verification scenarios passed.
-
-**Status:** Passed.
-
-## 11. AI Assistant Frontend
-
-The AI Assistant provides a conversational interface for
-asking questions about company policies and procedures.
-
-### Component Architecture
+The React frontend provides a conversational interface for asking questions
+and inspecting supporting policy passages.
 
 | File | Responsibility |
 | --- | --- |
-| `types/assistant.ts` | Defines TypeScript request, response and message types |
-| `api/assistant.ts` | Communicates with the assistant REST API |
-| `AssistantPage.tsx` | Manages conversation state and user interactions |
-| `CitationList.tsx` | Displays expandable supporting document passages |
-| `App.tsx` | Provides navigation between all three application screens |
+| `types/assistant.ts` | TypeScript request, response and message types |
+| `api/assistant.ts` | Assistant REST API requests |
+| `pages/AssistantPage.tsx` | Conversation state and user interactions |
+| `components/assistant/CitationList.tsx` | Expandable source citations |
+| `App.tsx` | Shared layout, navigation and theme |
 
 ```mermaid
 flowchart TD
     A[Employee Question] --> B[AssistantPage]
     B --> C[Assistant API Client]
-    C --> D[FastAPI]
+    C --> D[FastAPI Request Validation]
     D --> E[RAG Service]
-    E --> F[Answer and Citations]
+    E --> F[Answer with Resolved Citations]
     F --> G[Update React State]
     G --> H[Display Answer]
     G --> I[CitationList]
 ```
 
-### Functionality
+### Functionality and Layout
 
-- Conversational question-and-answer interface.
-- Expandable citations containing filenames, page numbers,
-  passage content and similarity scores.
-- Loading indicators and prevention of overlapping submissions.
-- Message validation and a 500-character limit.
-- Insufficient-information indicators.
-- User-friendly API and AI service error messages.
-- Clear conversation functionality.
+- AI Assistant is the default screen.
+- Expandable citations show filenames, page numbers, passages and similarity.
+- Loading indicators and disabled submission during generation prevent overlapping requests.
+- Input validation, 500-character limit and user-friendly error messages.
+- Clear conversation and insufficient-information indicators.
+- Independently scrolling conversation with automatic scrolling to the latest
+  message and an input area anchored at the bottom.
 
-The frontend uses asynchronous HTTP requests so the interface
-remains responsive while the backend generates answers.
+Asynchronous API requests keep the interface responsive during generation.
+The assistant remains mounted but hidden when navigating to other screens,
+preserving conversation history, unfinished input and ongoing requests.
 
-Conversation history is stored temporarily in React state.
-Each question is processed independently by the backend.
-Navigating away or refreshing clears the conversation.
-
-### Verification
-
-- All three application screens are functional.
-- Single-source and multi-source questions verified.
-- Semantic retrieval and scenario-based questions verified.
-- Insufficient-information handling verified.
-- TypeScript production build passed.
-- ESLint checks passed.
-- Existing ticket and knowledge base functionality preserved.
-
-**Status:** Passed.
-
-## Frontend Design and Usability Improvements
-
-The frontend was refined to improve the employee experience when
-interacting with RetailAssist AI.
-
-### Assistant Interface
-
-- The AI Assistant is now the default page.
-- The conversation area scrolls independently while the message
-  input remains at the bottom.
-- The conversation automatically scrolls to the latest message.
-- Conversations and unfinished messages are preserved when
-  navigating between application screens.
-
-React normally resets a component's local state when it is
-unmounted. Keeping `AssistantPage` mounted but hidden during
-navigation prevents the conversation from being lost.
-
-Conversation history is currently stored in React state and
-is not preserved after a browser refresh.
+Conversation history is stored in React state and is lost on browser refresh.
+Each backend request is processed independently; displaying previous messages
+does not give the model conversational memory.
 
 ### Dark Mode
 
-A global light/dark mode toggle was implemented across all
-three application screens.
+A global toggle supports light and dark themes across the Assistant, Tickets
+and Knowledge Base screens, including forms, tables, citations and status badges.
 
-- React state manages the selected theme.
-- `useEffect` adds or removes the `dark` class on the root HTML element.
-- Tailwind's `dark:` modifier applies alternative colours.
-- Browser `localStorage` saves the theme preference across sessions.
+- React state tracks the selected theme.
+- `useEffect` toggles the `dark` class on the root HTML element.
+- Tailwind's `dark:` variants apply alternative colours.
+- `localStorage` preserves the theme preference across browser sessions.
 
 ```mermaid
 flowchart LR
@@ -606,18 +348,86 @@ flowchart LR
     D --> F[Tailwind Dark Styles]
 ```
 
-Dark mode supports forms, tables, conversations, citations,
-document previews, status badges and error messages.
+## 10. Testing and Verification
 
-### Verification
+### Automated Test Progression
 
-| Test | Result |
+| Milestone | Total backend tests passed |
+| --- | ---: |
+| Local LLM client | 130 |
+| Structured AI outputs | 146 |
+| Prompt construction | 155 |
+| RAG service and error handling | 166 |
+| Assistant REST API | 181 |
+
+Automated tests cover schema validation, mocked AI requests, prompt construction,
+RAG orchestration, PostgreSQL integration, invalid citations, connection
+failures and API responses. The RAG-stage test suite passed with Ollama closed,
+so automated tests do not depend on live model generation.
+
+### Live RAG Results
+
+| Scenario | Result |
 | --- | --- |
-| Default Assistant page | Passed |
-| Independent conversation scrolling | Passed |
-| Fixed message input | Passed |
-| Conversation preservation during navigation | Passed |
-| Global dark mode | Passed |
-| Theme preference persistence | Passed |
-| Frontend production build | Passed |
-| ESLint checks | Passed |
+| Return period | Correct answer with return policy citation |
+| Returns and refunds | Correct answer using both policies |
+| Password reset | Correct source; minor wording overgeneralization |
+| Paid vacation | Insufficient information; no citations |
+| PDF citations | Correct page metadata |
+| Ollama unavailable | Understandable service error |
+
+Observed cosine similarity scores:
+
+| Question | Source | Similarity |
+| --- | --- | ---: |
+| Return period | return-policy.txt | 0.7402 |
+| Password reset | password-policy.txt | 0.7680 |
+| Returns and refunds | return-policy.txt | 0.6423 |
+| Returns and refunds | refund-exchange-procedure.pdf | 0.6331 |
+
+Similarity measures how closely a passage relates to the question. It is not
+a confidence score or a measure of answer correctness.
+
+The password reset answer was slightly broader than the source policy:
+the policy prohibits unauthorized administrative resets, not every possible
+self-service reset. This demonstrates why answers must be evaluated against
+their cited passages.
+
+### Final Verification
+
+| Check | Status |
+| --- | --- |
+| Local LLM and GPU acceleration | Passed |
+| Structured output and citation validation | Passed |
+| Live PostgreSQL-backed RAG | Passed |
+| Assistant API — five Swagger scenarios | Passed |
+| Backend automated tests — 181 passed | Passed |
+| Frontend questions and citations | Passed |
+| Chat layout and navigation state | Passed |
+| Light/dark themes and saved preference | Passed |
+| Frontend production build and ESLint | Passed |
+| Existing ticket and knowledge base functionality | Passed |
+
+## 11. Limitations and Future Evaluation
+
+- Live checks are smoke tests, not a comprehensive measure of RAG accuracy.
+- The full 38-question evaluation has not yet been reported.
+- Retrieval limits, similarity thresholds and chunking require further evaluation.
+- Valid citations and prompt instructions cannot guarantee correct answers or
+  complete protection against prompt injection.
+- Conversations are not persisted across page refreshes, and the backend has no
+  conversational memory.
+
+Formal RAG evaluation and retrieval tuning are planned for Phase 6.
+
+## 12. Conclusion
+
+**Phase 4: Complete.**
+
+RetailAssist AI can now retrieve relevant company policies, generate grounded
+answers locally and display validated source citations through a conversational
+frontend with persistent theme preferences. Infrastructure failures and
+insufficient policy information are handled separately.
+
+Phase 5 will reuse these services to introduce LangGraph-based agents, tool
+calling, ticket lookup and employee-approved ticket drafting.

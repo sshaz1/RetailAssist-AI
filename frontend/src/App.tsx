@@ -85,7 +85,7 @@ function App() {
     <main
       className={
         activePage === "assistant"
-          ? "flex h-dvh min-h-[680px] flex-col bg-slate-100 p-4 text-slate-900 dark:bg-slate-950 dark:text-slate-100 sm:p-6"
+          ? "flex h-dvh min-h-170 flex-col bg-slate-100 p-4 text-slate-900 dark:bg-slate-950 dark:text-slate-100 sm:p-6"
           : "min-h-screen bg-slate-100 p-6 text-slate-900 dark:bg-slate-950 dark:text-slate-100"
       }
     >
