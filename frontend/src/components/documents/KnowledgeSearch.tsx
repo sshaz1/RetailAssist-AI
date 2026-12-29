@@ -34,7 +34,7 @@
 import { useState } from "react"
 
 // Import the TypeScript type describing a form submission event.
-import type { FormEvent } from "react"
+import type { SubmitEvent } from "react"
 
 // Import the API function that sends semantic search requests to FastAPI.
 import { searchDocuments } from "../../api/documents"
@@ -70,7 +70,7 @@ export default function KnowledgeSearch() {
    * Retrieve and store the five most relevant passages available.
    */
   async function handleSearch(
-    event: FormEvent<HTMLFormElement>,
+    event: SubmitEvent<HTMLFormElement>,
   ) {
 
     // Prevent the browser's default form submission behaviour
@@ -127,13 +127,13 @@ export default function KnowledgeSearch() {
 
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-6">
+    <section className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-700 dark:bg-slate-900">
 
-      <h3 className="text-lg font-semibold text-slate-900">
+      <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
         Semantic search
       </h3>
 
-      <p className="mt-1 text-sm text-slate-700">
+      <p className="mt-1 text-sm text-slate-700 dark:text-slate-300">
         Find relevant passages from uploaded documents.
       </p>
 
@@ -169,7 +169,7 @@ export default function KnowledgeSearch() {
           disabled={searching}
           required
 
-          className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+          className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:focus:border-blue-400 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-400"
         />
 
         <button
@@ -191,7 +191,7 @@ export default function KnowledgeSearch() {
       {/* Display API errors only when an error message exists.
           role="alert" helps assistive technologies announce errors. */}
       {error && (
-        <p role="alert" className="mt-4 text-sm text-red-700">
+        <p role="alert" className="mt-4 text-sm text-red-700 dark:text-red-300">
           {error}
         </p>
       )}
@@ -204,7 +204,7 @@ export default function KnowledgeSearch() {
         <div className="mt-5 space-y-3">
 
           {/* Display the number of passages returned by the backend. */}
-          <p className="text-sm text-slate-700">
+          <p className="text-sm text-slate-700 dark:text-slate-300">
             {results.length} passages retrieved
           </p>
 
@@ -219,7 +219,7 @@ export default function KnowledgeSearch() {
               // Multiple passages may belong to the same document,
               // so chunk_id identifies each individual passage.
               key={result.chunk_id}
-              className="rounded-lg border border-slate-200 bg-slate-50 p-4"
+              className="rounded-lg border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-800"
             >
 
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -227,7 +227,7 @@ export default function KnowledgeSearch() {
                 {/* Display the filename of the source document.
                     This helps employees identify where the retrieved
                     information originated. */}
-                <h4 className="text-sm font-semibold text-slate-900">
+                <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                   {result.filename}
                 </h4>
 
@@ -237,14 +237,14 @@ export default function KnowledgeSearch() {
                     Higher values indicate greater vector similarity
                     between the search query and the passage.
                     This is not a probability or accuracy percentage. */}
-                <span className="rounded-full bg-blue-100 px-3 py-1 text-xs font-medium text-blue-700">
+                <span className="rounded-full bg-blue-100 px-3 py-1 text-xs font-medium text-blue-700 dark:bg-blue-950 dark:text-blue-300">
                   Similarity: {result.similarity.toFixed(3)}
                 </span>
 
               </div>
 
 
-              <p className="mt-1 text-xs text-slate-700">
+              <p className="mt-1 text-xs text-slate-700 dark:text-slate-300">
 
                 {/* Chunk indexes start at zero internally.
                     Add one to display human-readable chunk numbers. */}
@@ -266,7 +266,7 @@ export default function KnowledgeSearch() {
                   AI-generated answer. Together with the filename
                   and chunk information, it provides traceable
                   evidence for future RAG responses. */}
-              <p className="mt-3 text-sm leading-relaxed text-slate-700">
+              <p className="mt-3 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
                 {result.content}
               </p>
 

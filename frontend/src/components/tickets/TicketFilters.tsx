@@ -116,7 +116,7 @@ function FilterSelect<T extends string>({
     // the displayed label with that control for accessibility.
     <label className="block">
 
-      <span className="mb-1 block text-sm font-medium text-slate-700">
+      <span className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
         {label}
       </span>
 
@@ -136,7 +136,7 @@ function FilterSelect<T extends string>({
           onChange(event.target.value as T | "")
         }
 
-        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:bg-slate-950 dark:focus:border-blue-400 dark:text-slate-100 dark:placeholder:text-slate-400"
       >
 
         {/* An empty value represents no filter for this field. */}
@@ -183,12 +183,12 @@ export default function TicketFilters({
         onApply()
       }}
 
-      className="rounded-xl border border-slate-200 bg-white p-5"
+      className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-900"
     >
 
       {/* Search input for finding tickets by title or description. */}
       <label className="block">
-        <span className="mb-1 block text-sm font-medium text-slate-700">
+        <span className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
           Search tickets
         </span>
 
@@ -219,7 +219,7 @@ export default function TicketFilters({
             })
           }
 
-          className="placeholder:text-slate-600 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+          className="placeholder:text-slate-600 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:placeholder:text-slate-400 dark:border-slate-600 dark:focus:border-blue-400 dark:bg-slate-950 dark:text-slate-100"
         />
       </label>
 
@@ -315,7 +315,7 @@ export default function TicketFilters({
         <button
           type="button"
           onClick={onReset}
-          className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-200"
+          className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-200 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-800"
         >
           Reset
         </button>

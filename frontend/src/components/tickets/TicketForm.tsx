@@ -41,7 +41,7 @@
 import { useState } from "react"
 
 // Import the TypeScript type describing a React form submission event.
-import type { FormEvent } from "react"
+import type { SubmitEvent } from "react"
 
 // Import API functions for creating and updating tickets.
 // These functions handle POST and PATCH requests to FastAPI.
@@ -97,7 +97,7 @@ interface TicketFormValues extends TicketCreate {
 // Shared Tailwind CSS classes used by all form controls.
 // This provides consistent styling without repeating the classes.
 const inputStyles =
-  "w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+  "w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-slate-600 dark:focus:border-blue-400 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-400"
 
 
 // Export the component so TicketsPage can render it.
@@ -144,7 +144,7 @@ export default function TicketForm({
    * Otherwise, sends only the modified fields to update it.
    */
   async function handleSubmit(
-    event: FormEvent<HTMLFormElement>,
+    event: SubmitEvent<HTMLFormElement>,
   ) {
 
     // Prevent the browser's default form submission behaviour,
@@ -290,9 +290,9 @@ export default function TicketForm({
 
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-6">
+    <section className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-700 dark:bg-slate-900">
 
-      <h3 className="text-lg font-semibold text-slate-900">
+      <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
 
         {/* Use a ternary operator to select the form heading.
 
@@ -311,7 +311,7 @@ export default function TicketForm({
           They are displayed as ordinary text rather than inputs,
           preventing modification through this form. */}
       {ticket && (
-        <div className="mt-4 grid grid-cols-1 gap-3 rounded-lg bg-slate-50 p-4 text-sm text-slate-600 sm:grid-cols-3">
+        <div className="mt-4 grid grid-cols-1 gap-3 rounded-lg bg-slate-50 p-4 text-sm text-slate-600 sm:grid-cols-3 dark:bg-slate-800 dark:text-slate-300">
 
           <p>
             <span className="font-medium">Source: </span>
@@ -349,7 +349,7 @@ export default function TicketForm({
 
           <label className="block">
 
-            <span className="mb-1 block text-sm font-medium text-slate-700">
+            <span className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
               Title
             </span>
 
@@ -385,7 +385,7 @@ export default function TicketForm({
 
           <label className="block">
 
-            <span className="mb-1 block text-sm font-medium text-slate-700">
+            <span className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
               Description
             </span>
 
@@ -423,7 +423,7 @@ export default function TicketForm({
 
             <label className="block">
 
-              <span className="mb-1 block text-sm font-medium text-slate-700">
+              <span className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
                 Category
               </span>
 
@@ -461,7 +461,7 @@ export default function TicketForm({
 
             <label className="block">
 
-              <span className="mb-1 block text-sm font-medium text-slate-700">
+              <span className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
                 Priority
               </span>
 
@@ -497,7 +497,7 @@ export default function TicketForm({
             {ticket && (
               <label className="block">
 
-                <span className="mb-1 block text-sm font-medium text-slate-700">
+                <span className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
                   Status
                 </span>
 
@@ -536,7 +536,7 @@ export default function TicketForm({
           {error && (
             <p
               role="alert"
-              className="rounded-lg bg-red-50 p-3 text-sm text-red-700"
+              className="rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950 dark:text-red-300"
             >
               {error}
             </p>
@@ -574,7 +574,7 @@ export default function TicketForm({
               // This unmounts TicketForm and discards its unsaved
               // local state without modifying the database.
               onClick={onCancel}
-              className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-200 disabled:opacity-50"
+              className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-200 disabled:opacity-50 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-800"
             >
               Cancel
             </button>

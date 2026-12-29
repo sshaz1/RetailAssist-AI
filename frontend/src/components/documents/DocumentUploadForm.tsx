@@ -33,7 +33,7 @@
 import { useState, useRef } from "react"
 
 // Import the TypeScript type describing a React form submission event.
-import type { FormEvent } from "react"
+import type { SubmitEvent } from "react"
 
 // Import the API function responsible for sending files to FastAPI.
 import { uploadDocument } from "../../api/documents"
@@ -88,7 +88,7 @@ export default function DocumentUploadForm({
    * Runs when the employee submits the upload form.
    */
   async function handleSubmit(
-    event: FormEvent<HTMLFormElement>,
+    event: SubmitEvent<HTMLFormElement>,
   ) {
 
     // Prevent the browser's default form submission behaviour,
@@ -168,13 +168,13 @@ export default function DocumentUploadForm({
 
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-6">
+    <section className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-700 dark:bg-slate-900">
 
-      <h3 className="text-lg font-semibold text-slate-900">
+      <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
         Upload document
       </h3>
 
-      <p className="mt-1 text-sm text-slate-700">
+      <p className="mt-1 text-sm text-slate-700 dark:text-slate-300">
         Supported formats: PDF, TXT and Markdown. Maximum size: 10 MiB.
       </p>
 
@@ -185,7 +185,7 @@ export default function DocumentUploadForm({
 
         <label className="block">
 
-          <span className="mb-2 block text-sm font-medium text-slate-700">
+          <span className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">
             Select document
           </span>
 
@@ -222,7 +222,7 @@ export default function DocumentUploadForm({
             }}
 
             // Tailwind's file: prefix styles the native file picker button.
-            className="block w-full rounded-lg border border-slate-300 p-3 text-sm file:mr-4 file:rounded-md file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:text-blue-700"
+            className="block w-full rounded-lg border border-slate-300 p-3 text-sm file:mr-4 file:rounded-md file:border-0 file:bg-blue-50 file:px-3 file:py-2 file:text-blue-700 dark:border-slate-600 dark:file:bg-blue-950 dark:file:text-blue-300 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-400"
           />
 
         </label>
@@ -233,7 +233,7 @@ export default function DocumentUploadForm({
         {error && (
           <p
             role="alert"
-            className="rounded-lg bg-red-50 p-3 text-sm text-red-700"
+            className="rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950 dark:text-red-300"
           >
             {error}
           </p>
@@ -259,7 +259,7 @@ export default function DocumentUploadForm({
             Text extraction and embedding generation occur locally
             on the backend, not inside this React component. */}
         {uploading && (
-          <p className="text-sm text-slate-700">
+          <p className="text-sm text-slate-700 dark:text-slate-300">
             Extracting text and generating embeddings locally.
           </p>
         )}

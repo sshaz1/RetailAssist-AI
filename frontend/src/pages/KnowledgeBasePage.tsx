@@ -62,9 +62,9 @@ const PAGE_SIZE = 10
 // Record<KeyType, ValueType> ensures that every DocumentStatus
 // has a corresponding string containing its styling classes.
 const statusStyles: Record<DocumentStatus, string> = {
-  Processing: "bg-amber-100 text-amber-800",
-  Ready: "bg-emerald-100 text-emerald-700",
-  Failed: "bg-red-100 text-red-700",
+  Processing: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200",
+  Ready: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300",
+  Failed: "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300",
 }
 
 
@@ -288,11 +288,11 @@ export default function KnowledgeBasePage() {
 
       {/* Knowledge Base heading and description. */}
       <div>
-        <h2 className="text-2xl font-semibold text-slate-900">
+        <h2 className="text-2xl font-semibold text-slate-900 dark:text-slate-100">
           Knowledge Base
         </h2>
 
-        <p className="mt-1 text-sm text-slate-700">
+        <p className="mt-1 text-sm text-slate-700 dark:text-slate-300">
           Manage company policies and operational documents.
         </p>
       </div>
@@ -338,11 +338,11 @@ export default function KnowledgeBasePage() {
 
 
       {/* Document listing and pagination section. */}
-      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
 
-        <div className="flex items-center justify-between border-b border-slate-200 p-5">
+        <div className="flex items-center justify-between border-b border-slate-200 p-5 dark:border-slate-700">
 
-          <h3 className="font-semibold text-slate-900">
+          <h3 className="font-semibold text-slate-900 dark:text-slate-100">
             Uploaded documents
           </h3>
 
@@ -352,7 +352,7 @@ export default function KnowledgeBasePage() {
             type="button"
             disabled={loading}
             onClick={() => refreshDocuments(request.page)}
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm hover:bg-slate-200 disabled:opacity-50"
+            className="rounded-lg border border-slate-300 px-3 py-2 text-sm hover:bg-slate-200 disabled:opacity-50 dark:border-slate-600 dark:hover:bg-slate-800"
           >
             Refresh
           </button>
@@ -365,7 +365,7 @@ export default function KnowledgeBasePage() {
         {deleteError && (
           <p
             role="alert"
-            className="m-4 rounded-lg bg-red-50 p-3 text-sm text-red-700"
+            className="m-4 rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950 dark:text-red-300"
           >
             {deleteError}
           </p>
@@ -374,14 +374,14 @@ export default function KnowledgeBasePage() {
 
         {/* Conditional rendering based on the document retrieval state. */}
         {loading && (
-          <p className="p-6 text-sm text-slate-700">
+          <p className="p-6 text-sm text-slate-700 dark:text-slate-300">
             Loading documents...
           </p>
         )}
 
 
         {!loading && error && (
-          <p role="alert" className="p-6 text-sm text-red-700">
+          <p role="alert" className="p-6 text-sm text-red-700 dark:text-red-300">
             {error}
           </p>
         )}
@@ -399,7 +399,7 @@ export default function KnowledgeBasePage() {
                 message and the document table. */}
             {visibleDocuments.length === 0 ? (
 
-              <p className="p-10 text-center text-sm text-slate-700">
+              <p className="p-10 text-center text-sm text-slate-700 dark:text-slate-300">
                 No documents found.
               </p>
 
@@ -411,7 +411,7 @@ export default function KnowledgeBasePage() {
                 <table className="w-full text-left text-sm">
 
                   {/* Define the document table's column headings. */}
-                  <thead className="border-b border-slate-200 bg-slate-50 text-slate-600">
+                  <thead className="border-b border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
                     <tr>
                       <th className="p-4">ID</th>
                       <th className="p-4">Filename</th>
@@ -434,15 +434,15 @@ export default function KnowledgeBasePage() {
 
                       <tr
                         key={document.id}
-                        className="border-b border-slate-100 hover:bg-slate-50"
+                        className="border-b border-slate-100 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800"
                       >
 
 
-                        <td className="p-4 text-slate-700">
+                        <td className="p-4 text-slate-700 dark:text-slate-300">
                           #{document.id}
                         </td>
 
-                        <td className="p-4 font-medium text-slate-900">
+                        <td className="p-4 font-medium text-slate-900 dark:text-slate-100">
                           {document.filename}
 
                           {/* Display a stored document processing error
@@ -451,7 +451,7 @@ export default function KnowledgeBasePage() {
                               This differs from an error retrieving
                               or deleting the document itself. */}
                           {document.error_message && (
-                            <p className="mt-1 text-xs font-normal text-red-600">
+                            <p className="mt-1 text-xs font-normal text-red-600 dark:text-red-300">
                               {document.error_message}
                             </p>
                           )}
@@ -485,7 +485,7 @@ export default function KnowledgeBasePage() {
                           </span>
                         </td>
 
-                        <td className="whitespace-nowrap p-4 text-slate-700">
+                        <td className="whitespace-nowrap p-4 text-slate-700 dark:text-slate-300">
                           {/* Convert the ISO timestamp returned by
                               FastAPI into a readable local date. */}
                           {new Date(document.created_at).toLocaleDateString()}
@@ -505,7 +505,7 @@ export default function KnowledgeBasePage() {
                               // Prevent opening another preview
                               // while a deletion is in progress.
                               disabled={deletingId !== null}
-                              className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm text-blue-600 hover:bg-blue-50 disabled:opacity-40"
+                              className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm text-blue-600 hover:bg-blue-50 disabled:opacity-40 dark:border-slate-600 dark:text-blue-300 dark:hover:bg-blue-950"
                             >
                               Preview
                             </button>
@@ -520,7 +520,7 @@ export default function KnowledgeBasePage() {
                               // Disable all deletion buttons while
                               // one document is being deleted.
                               disabled={deletingId !== null}
-                              className="rounded-lg border border-red-200 px-3 py-1.5 text-sm text-red-600 hover:bg-red-50 disabled:opacity-40"
+                              className="rounded-lg border border-red-200 px-3 py-1.5 text-sm text-red-600 hover:bg-red-50 disabled:opacity-40 dark:border-red-900 dark:text-red-300 dark:hover:bg-red-950"
                             >
                               {/* Only the document being deleted
                                   displays the processing message. */}
@@ -544,9 +544,9 @@ export default function KnowledgeBasePage() {
 
             {/* Pagination controls request different portions
                 of the document records from the backend. */}
-            <div className="flex items-center justify-between border-t border-slate-200 p-4">
+            <div className="flex items-center justify-between border-t border-slate-200 p-4 dark:border-slate-700">
 
-              <p className="text-sm text-slate-700">
+              <p className="text-sm text-slate-700 dark:text-slate-300">
                 {/* Internal page indexes start at zero.
                     Add one to display human-readable page numbers. */}
                 Page {request.page + 1}
@@ -561,7 +561,7 @@ export default function KnowledgeBasePage() {
 
                   // Decrease the page index and trigger a new request.
                   onClick={() => refreshDocuments(request.page - 1)}
-                  className="rounded-lg border border-slate-300 px-4 py-2 text-sm hover:bg-slate-200 disabled:opacity-40"
+                  className="rounded-lg border border-slate-300 px-4 py-2 text-sm hover:bg-slate-200 disabled:opacity-40 dark:border-slate-600 dark:hover:bg-slate-800"
                 >
                   Previous
                 </button>
@@ -575,7 +575,7 @@ export default function KnowledgeBasePage() {
                   // Increase the page index and retrieve the next
                   // group of documents from PostgreSQL via FastAPI.
                   onClick={() => refreshDocuments(request.page + 1)}
-                  className="rounded-lg border border-slate-300 px-4 py-2 text-sm hover:bg-slate-200 disabled:opacity-40"
+                  className="rounded-lg border border-slate-300 px-4 py-2 text-sm hover:bg-slate-200 disabled:opacity-40 dark:border-slate-600 dark:hover:bg-slate-800"
                 >
                   Next
                 </button>

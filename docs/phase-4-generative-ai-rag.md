@@ -565,3 +565,59 @@ Navigating away or refreshing clears the conversation.
 - Existing ticket and knowledge base functionality preserved.
 
 **Status:** Passed.
+
+## Frontend Design and Usability Improvements
+
+The frontend was refined to improve the employee experience when
+interacting with RetailAssist AI.
+
+### Assistant Interface
+
+- The AI Assistant is now the default page.
+- The conversation area scrolls independently while the message
+  input remains at the bottom.
+- The conversation automatically scrolls to the latest message.
+- Conversations and unfinished messages are preserved when
+  navigating between application screens.
+
+React normally resets a component's local state when it is
+unmounted. Keeping `AssistantPage` mounted but hidden during
+navigation prevents the conversation from being lost.
+
+Conversation history is currently stored in React state and
+is not preserved after a browser refresh.
+
+### Dark Mode
+
+A global light/dark mode toggle was implemented across all
+three application screens.
+
+- React state manages the selected theme.
+- `useEffect` adds or removes the `dark` class on the root HTML element.
+- Tailwind's `dark:` modifier applies alternative colours.
+- Browser `localStorage` saves the theme preference across sessions.
+
+```mermaid
+flowchart LR
+    A[Theme Toggle] --> B[React State]
+    B --> C[useEffect]
+    C --> D[HTML Dark Class]
+    C --> E[localStorage]
+    D --> F[Tailwind Dark Styles]
+```
+
+Dark mode supports forms, tables, conversations, citations,
+document previews, status badges and error messages.
+
+### Verification
+
+| Test | Result |
+| --- | --- |
+| Default Assistant page | Passed |
+| Independent conversation scrolling | Passed |
+| Fixed message input | Passed |
+| Conversation preservation during navigation | Passed |
+| Global dark mode | Passed |
+| Theme preference persistence | Passed |
+| Frontend production build | Passed |
+| ESLint checks | Passed |

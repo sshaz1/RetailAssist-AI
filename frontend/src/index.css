@@ -1,2 +1,16 @@
 /* Import Tailwind's utility classes and base styles. */
 @import "tailwindcss";
+
+/* Activate dark mode when the root HTML element has
+   the dark class, rather than relying on system preferences. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Configure native browser elements, such as scrollbars
+   and form controls, to match the selected theme. */
+:root {
+  color-scheme: light;
+}
+
+:root.dark {
+  color-scheme: dark;
+}

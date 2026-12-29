@@ -34,9 +34,9 @@ export default function CitationList({
   }
 
   return (
-    <section className="mt-4 border-t border-slate-200 pt-4">
+    <section className="mt-4 border-t border-slate-200 pt-4 dark:border-slate-700">
 
-      <h3 className="mb-3 text-sm font-semibold text-slate-800">
+      <h3 className="mb-3 text-sm font-semibold text-slate-800 dark:text-slate-200">
         Supporting sources ({citations.length})
       </h3>
 
@@ -48,10 +48,10 @@ export default function CitationList({
           // provide expandable content without additional React state.
           <details
             key={citation.source_id}
-            className="rounded-lg border border-slate-200 bg-slate-50 p-3"
+            className="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-800"
           >
 
-            <summary className="cursor-pointer text-sm font-medium text-slate-700">
+            <summary className="cursor-pointer text-sm font-medium text-slate-700 dark:text-slate-300">
 
               [{citation.source_id}] {citation.filename}
 
@@ -59,7 +59,7 @@ export default function CitationList({
 
             <div className="mt-3 space-y-2">
 
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
 
                 {/* PDF documents may have page numbers.
                     TXT and Markdown documents do not. */}
@@ -73,11 +73,11 @@ export default function CitationList({
 
               </p>
 
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 Similarity: {citation.similarity.toFixed(4)}
               </p>
 
-              <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-700">
+              <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-700 dark:text-slate-300">
                 {citation.content}
               </p>
 

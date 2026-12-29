@@ -195,12 +195,12 @@ export default function DocumentPreview({
 
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-6">
+    <section className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-700 dark:bg-slate-900">
 
       <div className="flex items-center justify-between gap-4">
 
         {/* Display the filename of the selected document. */}
-        <h3 className="text-lg font-semibold text-slate-900">
+        <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
           {document.filename}
         </h3>
 
@@ -211,21 +211,21 @@ export default function DocumentPreview({
           // The parent resets selectedDocument to null, causing
           // React to remove this preview component.
           onClick={onClose}
-          className="rounded-lg border border-slate-300 px-3 py-2 text-sm hover:bg-slate-200"
+          className="rounded-lg border border-slate-300 px-3 py-2 text-sm hover:bg-slate-200 dark:border-slate-600 dark:hover:bg-slate-800"
         >
           Close
         </button>
 
       </div>
 
-      <p className="mt-1 text-sm text-slate-700">
+      <p className="mt-1 text-sm text-slate-700 dark:text-slate-300">
         Extracted document passages
       </p>
 
 
       {/* Display a loading message while retrieving chunks. */}
       {loading && (
-        <p className="mt-4 text-sm text-slate-700">
+        <p className="mt-4 text-sm text-slate-700 dark:text-slate-300">
           Loading passages...
         </p>
       )}
@@ -233,7 +233,7 @@ export default function DocumentPreview({
 
       {/* Display an error only when retrieval has finished unsuccessfully. */}
       {!loading && error && (
-        <p role="alert" className="mt-4 text-sm text-red-700">
+        <p role="alert" className="mt-4 text-sm text-red-700 dark:text-red-300">
           {error}
         </p>
       )}
@@ -247,7 +247,7 @@ export default function DocumentPreview({
           {/* Display an empty-state message if the selected
               document has no available passages on this page. */}
           {visibleChunks.length === 0 && (
-            <p className="text-sm text-slate-700">
+            <p className="text-sm text-slate-700 dark:text-slate-300">
               No extracted passages available.
             </p>
           )}
@@ -263,12 +263,12 @@ export default function DocumentPreview({
               // React uses this key to identify individual elements
               // when the displayed list changes.
               key={chunk.id}
-              className="rounded-lg border border-slate-200 bg-slate-50 p-4"
+              className="rounded-lg border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-800"
             >
 
               <div className="mb-2 flex items-center justify-between">
 
-                <span className="text-sm font-semibold text-slate-700">
+                <span className="text-sm font-semibold text-slate-700 dark:text-slate-300">
 
                   {/* Chunk indexes start at zero in the backend.
                       Add one to display human-readable chunk numbers. */}
@@ -282,7 +282,7 @@ export default function DocumentPreview({
                     the original information and supports future
                     RAG citations. */}
                 {chunk.page_number !== null && (
-                  <span className="text-xs text-slate-700">
+                  <span className="text-xs text-slate-700 dark:text-slate-300">
                     PDF page {chunk.page_number}
                   </span>
                 )}
@@ -293,9 +293,9 @@ export default function DocumentPreview({
 
                   whitespace-pre-wrap preserves spaces and line breaks
                   while allowing long text to wrap inside the container. */}
-              <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-700">
-                {overlapLengths[index] > 0 && <span className="mb-1 block text-xs font-semibold text-amber-900">Repeated from previous chunk</span>}
-                {overlapLengths[index] > 0 && <mark className="rounded bg-amber-200 text-slate-900">{chunk.content.slice(0, overlapLengths[index])}</mark>}
+              <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-700 dark:text-slate-300">
+                {overlapLengths[index] > 0 && <span className="mb-1 block text-xs font-semibold text-amber-900 dark:text-amber-200">Repeated from previous chunk</span>}
+                {overlapLengths[index] > 0 && <mark className="rounded bg-amber-200 text-slate-900 dark:bg-amber-900 dark:text-amber-100">{chunk.content.slice(0, overlapLengths[index])}</mark>}
                 {chunk.content.slice(overlapLengths[index])}
               </p>
 
@@ -308,7 +308,7 @@ export default function DocumentPreview({
               pagination managed by KnowledgeBasePage. */}
           <div className="flex items-center justify-between">
 
-            <p className="text-sm text-slate-700">
+            <p className="text-sm text-slate-700 dark:text-slate-300">
 
               {/* Convert the zero-based page index into a
                   human-readable page number. */}
@@ -324,7 +324,7 @@ export default function DocumentPreview({
 
                 // Decrease the page index and retrieve previous chunks.
                 onClick={() => changePage(page - 1)}
-                className="rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:opacity-40"
+                className="rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:opacity-40 dark:border-slate-600"
               >
                 Previous
               </button>
@@ -337,7 +337,7 @@ export default function DocumentPreview({
                 // Increase the page index and retrieve the next
                 // group of chunks through the backend API.
                 onClick={() => changePage(page + 1)}
-                className="rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:opacity-40"
+                className="rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:opacity-40 dark:border-slate-600"
               >
                 Next
               </button>

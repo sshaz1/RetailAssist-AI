@@ -322,11 +322,11 @@ export default function TicketsPage() {
       <div className="flex flex-wrap items-center justify-between gap-4">
 
         <div>
-          <h2 className="text-2xl font-semibold text-slate-900">
+          <h2 className="text-2xl font-semibold text-slate-900 dark:text-slate-100">
             Tickets
           </h2>
 
-          <p className="mt-1 text-sm text-slate-700">
+          <p className="mt-1 text-sm text-slate-700 dark:text-slate-300">
             View and manage employee support requests.
           </p>
         </div>
@@ -412,11 +412,11 @@ export default function TicketsPage() {
 
       {/* Ticket listing section containing the loading message,
           retrieval errors, ticket table and pagination controls. */}
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900">
 
         {/* Display a loading message while retrieving tickets. */}
         {loading && (
-          <p className="p-6 text-sm text-slate-700">
+          <p className="p-6 text-sm text-slate-700 dark:text-slate-300">
             Loading tickets...
           </p>
         )}
@@ -425,7 +425,7 @@ export default function TicketsPage() {
         {/* Display retrieval errors after the request finishes.
             role="alert" helps assistive technologies announce errors. */}
         {!loading && error && (
-          <div role="alert" className="p-6 text-sm text-red-700">
+          <div role="alert" className="p-6 text-sm text-red-700 dark:text-red-300">
             {error}
           </div>
         )}
@@ -458,9 +458,9 @@ export default function TicketsPage() {
 
             {/* Pagination controls retrieve different portions
                 of the matching ticket records from the backend. */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 p-4 dark:border-slate-700">
 
-              <p className="text-sm text-slate-700">
+              <p className="text-sm text-slate-700 dark:text-slate-300">
 
                 {/* Internal page indexes start at zero.
                     Add one to display human-readable page numbers. */}
@@ -485,7 +485,7 @@ export default function TicketsPage() {
 
                   // Tailwind's disabled: prefix styles the button
                   // only when it is disabled.
-                  className="rounded-lg border border-slate-300 px-4 py-2 text-sm hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="rounded-lg border border-slate-300 px-4 py-2 text-sm hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-600 dark:hover:bg-slate-800"
                 >
                   Previous
                 </button>
@@ -505,7 +505,7 @@ export default function TicketsPage() {
                     changeQuery(query.filters, query.page + 1)
                   }
 
-                  className="rounded-lg border border-slate-300 px-4 py-2 text-sm hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="rounded-lg border border-slate-300 px-4 py-2 text-sm hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-600 dark:hover:bg-slate-800"
                 >
                   Next
                 </button>
